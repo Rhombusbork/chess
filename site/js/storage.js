@@ -7,6 +7,8 @@ export const DEFAULT_SETTINGS = {
   sound: true,
   tryFirst: false,  // 새 라인을 볼 때 보여주기 없이 수부터 둬 보기
   record: false,    // 기록 모드: false면 복습 일정·오답 기록을 저장하지 않는다(연습만)
+  egOpp: 'tricky',  // 엔드게임 상대: best | tricky
+  egHold: 20,       // 엔드게임 비기기 목표: 이만큼 버티면 성공 (내 수)
 };
 
 function empty() {
@@ -14,6 +16,7 @@ function empty() {
     version: 1,
     lines: {},      // lineId → { stage, due, introduced, reviews, lapses, last }
     mistakes: {},   // posKey → { count, lineId, ply, last, san }
+    endgames: {},   // 엔드게임 포지션 id → { stage, due, introduced, reviews, lapses, last }
     settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -38,6 +41,7 @@ function normalize(d) {
     version: 1,
     lines: d.lines || {},
     mistakes: d.mistakes || {},
+    endgames: d.endgames || {},
     settings: { ...base.settings, ...(d.settings || {}) },
   };
 }
@@ -49,6 +53,7 @@ export function save() {
 export const store = {
   get lines() { return state.lines; },
   get mistakes() { return state.mistakes; },
+  get endgames() { return state.endgames; },
   get settings() { return state.settings; },
 };
 

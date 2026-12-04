@@ -27,6 +27,8 @@ jobs:
         run: scripts/tests/run_tests.sh
       - name: Build lines.json (fails on illegal moves / repertoire contradictions)
         run: python scripts/build_data.py
+      - name: Build endgames.json (fails on impossible positions / bad tags)
+        run: python scripts/build_endgames.py
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

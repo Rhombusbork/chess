@@ -1,0 +1,376 @@
+// 엔드게임 모드 (docs/endgame_project.md 3장): 테이블베이스로 채점하고, 테이블베이스 상대와 둔다.
+import { Chess } from '../vendor/chess.js';
+import { Chessground } from '../vendor/chessground.min.js';
+import { store, save } from './storage.js';
+import { INTERVALS, MAX_STAGE, STAGE_LABELS, recording, relTime } from './srs.js';
+
+const COLOR = { w: 'white', b: 'black' };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const GOAL_TEXT = { win: '이기기', draw: '비기기' };
+
+// ── 테이블베이스 (Lichess API, 7기물 이하) ──
+const tbCache = new Map();
+let tbQueue = Promise.resolve();
+export function tablebase(fen) {
+  const key = fen.split(' ').slice(0, 4).join(' ');
+  if (tbCache.has(key)) return tbCache.get(key);
+  // 요청을 한 줄로 세워서 API에 부담을 주지 않는다
+  const p = (tbQueue = tbQueue.then(async () => {
+    for (let i = 0; i < 4; i++) {
+      const r = await fetch('https://tablebase.lichess.ovh/standard?fen=' + encodeURIComponent(fen));
+      if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 3000 * (i + 1))); continue; }
+      if (!r.ok) throw new Error('테이블베이스 ' + r.status);
+      return r.json();
+    }
+    throw new Error('테이블베이스 요청이 너무 많습니다. 잠시 후 다시 하세요.');
+  }));
+  tbCache.set(key, p);
+  p.catch(() => tbCache.delete(key));
+  return p;
+}
+
+/** 수를 둔 쪽 시점의 결과: 2 = 승, 1 = 무, 0 = 패 (cursed·blessed는 실전상 무승부) */
+const afterMove = (cat) => ({ loss: 2, 'maybe-loss': 2, win: 0, 'maybe-win': 0 }[cat] ?? 1);
+/** 차례인 쪽 시점의 결과 */
+const atTurn = (cat) => ({ win: 2, 'maybe-win': 2, loss: 0, 'maybe-loss': 0 }[cat] ?? 1);
+const GOAL_LEVEL = { win: 2, draw: 1 };
+const dist = (m) => Math.abs(m.dtm ?? m.dtz ?? 0);
+
+// ── 포지션 단위 간격 반복 (store.endgames) ──
+const egRec = (id) => store.endgames[id];
+const isDue = (id, now = Date.now()) => !!egRec(id) && egRec(id).due <= now;
+function grade(id, perfect) {
+  if (!recording()) return null;
+  const now = Date.now();
+  const r = store.endgames[id] || { stage: 0, reviews: 0, lapses: 0, introduced: now };
+  r.reviews++;
+  r.last = now;
+  if (perfect) r.stage = Math.min(r.stage + 1, MAX_STAGE);
+  else { r.stage = 1; r.lapses++; }
+  r.due = now + INTERVALS[r.stage - 1];
+  store.endgames[id] = r;
+  save();
+  return r;
+}
+function stageText(id) {
+  const r = egRec(id);
+  if (!r) return '<span class="muted">새 포지션</span>';
+  return `${r.stage}단계 · ${isDue(id) ? '<b class="due">복습 필요</b>' : relTime(r.due)}`;
+}
+
+// ── 목록 화면 ──
+export function renderEndgameHome(app, DATA, start) {
+  const ids = DATA.modules.flatMap((m) => m.positions);
+  const due = ids.filter((id) => isDue(id));
+  const fresh = ids.filter((id) => !egRec(id));
+  const s = store.settings;
+  app.innerHTML = `
+    ${recording() ? '' : '<p class="banner">기록 안 함 모드입니다. 결과가 복습 일정에 저장되지 않습니다.</p>'}
+    <h2>엔드게임</h2>
+    <p class="muted small">테이블베이스(7기물 이하 정답표)가 채점하고 상대를 둡니다. 목표(이기기·비기기)를 지키지 못하는 수를 두면 되돌립니다. 인터넷 연결이 필요합니다.</p>
+    <section class="cards">
+      <div class="card big"><div class="num">${due.length}</div><div>복습할 포지션</div>
+        <button class="btn primary" data-a="due" ${due.length ? '' : 'disabled'}>복습 시작</button></div>
+      <div class="card big"><div class="num">${fresh.length}</div><div>새 포지션</div>
+        <button class="btn" data-a="fresh" ${fresh.length ? '' : 'disabled'}>새 포지션 연습</button></div>
+    </section>
+    <form class="form eg-opts">
+      <label>상대 <select name="egOpp">
+        <option value="best" ${s.egOpp === 'best' ? 'selected' : ''}>기본: 가장 오래 버팀 / 이기려고 둠</option>
+        <option value="tricky" ${s.egOpp !== 'best' ? 'selected' : ''}>까다로운: 내 정답 수가 가장 적게 남는 수를 고름</option>
+      </select></label>
+      <label>비기기 목표: 이만큼 버티면 성공 (내 수) <input type="number" name="egHold" min="5" max="100" value="${s.egHold}"></label>
+    </form>
+    ${DATA.modules.map((m) => `
+      <details class="chapter" open>
+        <summary><b>${esc(m.id)} ${esc(m.name)}</b> <span class="muted small">${m.positions.length}개</span>
+          <button class="btn small" data-a="module" data-m="${esc(m.id)}">모듈 연습</button></summary>
+        <ul class="lines">${m.positions.map((id) => {
+          const p = DATA.positions[id];
+          return `<li><a href="#/endgame/${id}">${esc(p.name)}</a>
+            <span class="badge ${p.goal === 'win' ? 's-A' : 's-C'}">${p.side === 'w' ? '백' : '흑'} · ${GOAL_TEXT[p.goal]}</span>
+            <span class="small st">${stageText(id)}</span></li>`;
+        }).join('')}</ul>
+      </details>`).join('')}
+    <p class="muted small foot">데이터 빌드: ${esc(DATA.generated)} · 포지션 ${ids.length}개</p>`;
+  app.querySelector('.eg-opts').onchange = (e) => {
+    const t = e.target;
+    store.settings[t.name] = t.type === 'number' ? Math.max(5, +t.value || 20) : t.value;
+    save();
+  };
+  app.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.a === 'due') start(due);
+    if (b.dataset.a === 'fresh') start(fresh);
+    if (b.dataset.a === 'module') start(DATA.modules.find((m) => m.id === b.dataset.m).positions);
+  };
+}
+
+// ── 연습 화면 ──
+export function renderEndgamePractice(app, DATA, ids, onExit) {
+  let i = 0;
+  const results = [];
+  app.onclick = null;
+  app.innerHTML = `
+    <div class="practice">
+      <div class="board-col">
+        <div class="session-bar"><b>엔드게임</b><span id="sess-n" class="muted small"></span>
+          <a href="#/endgame" class="small">그만하기</a></div>
+        <div class="board-wrap"><div id="board" class="cg-wrap"></div></div>
+        <div id="status" class="status"></div>
+        <div id="controls" class="controls"></div>
+      </div>
+      <aside class="panel">
+        <div class="line-head"><div id="line-name"></div><div id="badges"></div></div>
+        <div id="comment" class="comment"><div class="c-head">방법</div><div class="c-body"></div></div>
+        <div id="info" class="small muted"></div>
+        <ol id="log" class="log"></ol>
+        <div id="result"></div>
+      </aside>
+    </div>`;
+  const $ = (id) => app.querySelector('#' + id);
+  const t = new EndgameTrainer({ board: $('board'), status: $('status'), controls: $('controls'), log: $('log'), info: $('info') },
+    { onFinish: finished });
+
+  function load() {
+    const id = ids[i], p = DATA.positions[id];
+    $('sess-n').textContent = ids.length > 1 ? `${i + 1} / ${ids.length}` : '';
+    $('line-name').textContent = p.name;
+    $('badges').innerHTML = `<span class="badge ${p.goal === 'win' ? 's-A' : 's-C'}">${p.side === 'w' ? '백' : '흑'}으로 ${GOAL_TEXT[p.goal]}</span> <span class="small muted">${esc(p.topic)}</span>`;
+    $('comment').querySelector('.c-body').textContent = p.method || '—';
+    $('result').innerHTML = '';
+    t.load(id, p);
+  }
+
+  function finished({ id, success, mistakes, myMoves, startDist, reason }) {
+    const perfect = success && mistakes === 0;
+    const r = grade(id, perfect);
+    results.push(perfect);
+    const note = !recording() ? '기록 안 함 모드: 저장하지 않았습니다.'
+      : perfect ? `${r.stage}단계로 올라감 · 다음 복습 ${relTime(r.due)}` : `1단계로 · 다음 복습 ${relTime(r.due)}`;
+    const last = i >= ids.length - 1;
+    const res = $('result');
+    res.innerHTML = `
+      <div class="result ${perfect ? 'ok' : 'bad'}">
+        <b>${success ? (mistakes ? `성공 (오답 ${mistakes}개)` : '완벽') : '실패'}</b> <span class="small">${esc(reason)}</span>
+        <p class="small">내 수 ${myMoves}수${startDist ? ` · 시작 포지션의 테이블베이스 거리 ${startDist}` : ''}<br>${esc(note)}</p>
+        <div class="row gap">
+          <button class="btn" data-a="retry">다시</button>
+          ${last ? '<button class="btn primary" data-a="done">끝내기</button>' : '<button class="btn primary" data-a="next">다음 포지션 →</button>'}
+        </div>
+        ${last && results.length > 1 ? `<p class="small muted">세션: ${results.length}개 중 완벽 ${results.filter(Boolean).length}개</p>` : ''}
+      </div>`;
+    res.onclick = (e) => {
+      const a = e.target.closest('button')?.dataset.a;
+      if (a === 'next') { i++; load(); }
+      if (a === 'retry') load();
+      if (a === 'done') onExit();
+    };
+  }
+
+  load();
+  return () => t.destroy();
+}
+
+function destsOf(chess) {
+  const dests = new Map();
+  for (const m of chess.moves({ verbose: true })) {
+    if (!dests.has(m.from)) dests.set(m.from, []);
+    if (!dests.get(m.from).includes(m.to)) dests.get(m.from).push(m.to);
+  }
+  return dests;
+}
+
+class EndgameTrainer {
+  constructor(el, { onFinish }) {
+    this.el = el;
+    this.onFinish = onFinish;
+    this.cg = Chessground(el.board, {
+      coordinates: true,
+      animation: { enabled: true, duration: 200 },
+      premovable: { enabled: false },
+      drawable: { enabled: false },
+      highlight: { lastMove: true, check: true },
+      movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
+    });
+    this.token = 0;
+  }
+
+  destroy() { this.token++; this.cg.destroy(); }
+
+  async load(id, p) {
+    this.token++;
+    this.id = id;
+    this.p = p;
+    this.my = p.side;
+    this.goal = GOAL_LEVEL[p.goal];
+    this.chess = new Chess(p.fen);
+    this.mistakes = 0;
+    this.plyMistakes = 0;
+    this.myMoves = 0;
+    this.done = false;
+    this.last = undefined;
+    this.el.log.innerHTML = '';
+    this.el.info.textContent = '';
+    this.el.controls.innerHTML = `<button class="btn" data-a="hint">모르겠음 (정답 보기)</button>`;
+    this.el.controls.onclick = (e) => { if (e.target.closest('button')?.dataset.a === 'hint') this.hint(); };
+    this.cg.set({ orientation: COLOR[this.my], lastMove: undefined, drawable: { autoShapes: [] }, highlight: { custom: new Map() } });
+    this.sync(false);
+    try {
+      const tb = await tablebase(this.chess.fen());
+      const startLevel = this.chess.turn() === this.my ? atTurn(tb.category) : 2 - atTurn(tb.category);
+      this.startDist = Math.abs(tb.dtm ?? tb.dtz ?? 0) || null;
+      if (startLevel !== this.goal) this.el.info.textContent = '⚠️ 이 포지션의 테이블베이스 판정이 목표와 다릅니다. 데이터를 확인하세요.';
+    } catch (err) {
+      return this.status('테이블베이스에 연결하지 못했습니다: ' + err.message, 'bad');
+    }
+    this.next();
+  }
+
+  sync(movable) {
+    const turn = COLOR[this.chess.turn()];
+    this.cg.set({
+      fen: this.chess.fen(), turnColor: turn, lastMove: this.last,
+      check: this.chess.inCheck() ? turn : false,
+      movable: movable ? { color: turn, dests: destsOf(this.chess) } : { color: undefined, dests: new Map() },
+    });
+  }
+
+  status(text, kind = '') { this.el.status.textContent = text; this.el.status.className = 'status ' + kind; }
+
+  log(san, mine, note = '') {
+    const li = document.createElement('li');
+    li.className = mine ? 'mine' : 'theirs';
+    li.innerHTML = '<b></b> <span></span>';
+    li.querySelector('b').textContent = san;
+    li.querySelector('span').textContent = note;
+    this.el.log.appendChild(li);
+    this.el.log.scrollTop = this.el.log.scrollHeight;
+  }
+
+  /** 다음 차례 진행: 끝났는지 보고, 내 차례면 기다리고, 상대 차례면 상대가 둔다 */
+  async next() {
+    if (this.checkEnd()) return;
+    const tok = this.token;
+    if (this.chess.turn() === this.my) {
+      this.plyMistakes = 0;
+      this.tbNow = null;
+      this.sync(true);
+      this.status(`당신 차례입니다. 목표: ${GOAL_TEXT[this.p.goal]}`, 'ask');
+      try { this.tbNow = await tablebase(this.chess.fen()); } catch (err) { this.status(err.message, 'bad'); }
+      return;
+    }
+    this.sync(false);
+    this.status('상대가 생각합니다…');
+    let mv;
+    try { mv = await this.chooseOpponent(); } catch (err) { return this.status(err.message, 'bad'); }
+    if (tok !== this.token || !mv) return;
+    await new Promise((ok) => setTimeout(ok, store.settings.delay));
+    if (tok !== this.token) return;
+    const m = this.chess.move({ from: mv.uci.slice(0, 2), to: mv.uci.slice(2, 4), promotion: mv.uci[4] });
+    this.last = [m.from, m.to];
+    this.log(m.san, false);
+    this.next();
+  }
+
+  /** 상대 수 고르기. 상대 시점 결과가 좋은 수 우선, 같으면 모드에 따라 */
+  async chooseOpponent() {
+    const tb = await tablebase(this.chess.fen());
+    const moves = tb.moves.map((m) => ({ ...m, lv: afterMove(m.category) }));
+    const bestLv = Math.max(...moves.map((m) => m.lv));
+    let cands = moves.filter((m) => m.lv === bestLv);
+    const oppWinning = bestLv === 2;
+    // 기본: 지고 있으면 가장 오래 버티는 수, 이기고 있으면 가장 빨리 이기는 수
+    cands.sort((a, b) => oppWinning ? dist(a) - dist(b) : dist(b) - dist(a));
+    if (store.settings.egOpp === 'best' || oppWinning || cands.length === 1) return cands[0];
+    // 까다로운: 후보 몇 개에 대해, 그 수 다음 내가 목표를 지키는 수가 몇 개인지 세서 가장 적은 수를 고른다
+    const top = cands.slice(0, 6);
+    let pick = top[0], fewest = Infinity;
+    for (const c of top) {
+      const g = new Chess(this.chess.fen());
+      g.move({ from: c.uci.slice(0, 2), to: c.uci.slice(2, 4), promotion: c.uci[4] });
+      if (g.isGameOver()) continue;
+      const r = await tablebase(g.fen());
+      const good = r.moves.filter((m) => afterMove(m.category) >= this.goal).length;
+      if (good < fewest || (good === fewest && dist(c) > dist(pick))) { fewest = good; pick = c; }
+    }
+    return pick;
+  }
+
+  goodMoves() {
+    if (!this.tbNow) return [];
+    const good = this.tbNow.moves.filter((m) => afterMove(m.category) >= this.goal);
+    // 이기기 목표면 가장 빠른 수부터
+    return this.goal === 2 ? good.sort((a, b) => dist(a) - dist(b)) : good;
+  }
+
+  async userMove(orig, dest) {
+    if (this.done || this.chess.turn() !== this.my) return;
+    const piece = this.chess.get(orig);
+    const promo = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? 'q' : undefined;
+    const uci = orig + dest + (promo || '');
+    if (!this.tbNow) { try { this.tbNow = await tablebase(this.chess.fen()); } catch (err) { return this.status(err.message, 'bad'); } }
+    const tbm = this.tbNow.moves.find((m) => m.uci === uci);
+    const lv = tbm ? afterMove(tbm.category) : -1;
+    if (lv < this.goal) {
+      this.mistakes++;
+      this.plyMistakes++;
+      this.cg.set({ highlight: { custom: new Map([[dest, 'wrong']]) } });
+      const wrap = this.el.board;
+      wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
+      const tok = this.token;
+      setTimeout(() => {
+        if (tok !== this.token) return;
+        this.sync(true);
+        this.cg.set({ highlight: { custom: new Map() } });
+        if (this.plyMistakes >= 2) this.showArrows();
+      }, 350);
+      const what = lv === 1 ? '무승부가 됩니다' : '집니다';
+      return this.status(this.plyMistakes >= 2 ? `그 수는 ${what}. 정답 수를 화살표로 보여줍니다.` : `그 수는 ${what}. 다시 생각해 보세요.`, 'bad');
+    }
+    this.cg.setAutoShapes([]);
+    const m = this.chess.move({ from: orig, to: dest, promotion: promo });
+    this.last = [m.from, m.to];
+    this.myMoves++;
+    // 이기기 목표에서 가장 빠른 수보다 많이 느리면 알려준다
+    const best = this.goodMoves()[0];
+    const slow = this.goal === 2 && best && dist(tbm) > dist(best) + 10;
+    this.log(m.san, true, slow ? '느림: 더 빠른 수가 있음' : '');
+    this.status(this.plyMistakes ? '맞았습니다 (오답 있었음).' : '좋습니다.', 'ok');
+    this.next();
+  }
+
+  showArrows() {
+    this.cg.setAutoShapes(this.goodMoves().slice(0, 3).map((m) => ({ orig: m.uci.slice(0, 2), dest: m.uci.slice(2, 4), brush: 'green' })));
+  }
+
+  hint() {
+    if (this.done || this.chess.turn() !== this.my) return;
+    if (this.plyMistakes < 2) { this.mistakes++; this.plyMistakes = 2; }
+    this.showArrows();
+    this.status('정답 수를 화살표로 보여줍니다. 직접 두세요.', 'bad');
+  }
+
+  /** 끝났으면 결과를 알리고 true */
+  checkEnd() {
+    const c = this.chess;
+    let success = null, reason = '';
+    if (c.isCheckmate()) {
+      success = c.turn() !== this.my; reason = success ? '체크메이트!' : '체크메이트 당했습니다.';
+    } else if (c.isStalemate()) { success = this.goal === 1; reason = '스테일메이트'; }
+    else if (c.isInsufficientMaterial()) { success = this.goal === 1; reason = '메이트할 재료가 없음'; }
+    else if (c.isThreefoldRepetition()) { success = this.goal === 1; reason = this.goal === 1 ? '3회 반복으로 무승부' : '3회 반복: 진전이 없었습니다'; }
+    else if (+c.fen().split(' ')[4] >= 100) { success = this.goal === 1; reason = '50수 규칙'; }
+    else if (this.goal === 1 && this.myMoves >= (store.settings.egHold || 20)) { success = true; reason = `${this.myMoves}수를 버텼습니다`; }
+    if (success === null) return false;
+    this.done = true;
+    this.sync(false);
+    this.el.controls.innerHTML = '';
+    this.status(success ? `성공: ${reason}` : `실패: ${reason}`, success ? 'ok' : 'bad');
+    this.onFinish({ id: this.id, success, mistakes: this.mistakes, myMoves: this.myMoves, startDist: this.startDist, reason });
+    return true;
+  }
+}
+
+export { egRec, isDue as egIsDue, STAGE_LABELS };

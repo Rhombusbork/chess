@@ -4,3 +4,4 @@ site/data/lines.json
 .env
 .env.*
 .cache/
+site/data/endgames.json
