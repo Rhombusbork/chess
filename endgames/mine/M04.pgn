@@ -1,0 +1,34 @@
+[Event "T4-M1: 내 대국 KBP-KPPP — 이기기"]
+[Module "T4"]
+[Goal "win"]
+[Side "b"]
+[Topic "내 대국 (KBP-KPPP)"]
+[Source "내 대국 (2024.09.17, rapid)"]
+[SetUp "1"]
+[FEN "8/p7/4k3/8/2P5/1P5K/P7/3b4 b - - 0 39"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 이기지 못했다. 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *
+
+[Event "T4-M2: 내 대국 KBPP-KPP — 이기기"]
+[Module "T4"]
+[Goal "win"]
+[Side "b"]
+[Topic "내 대국 (KBPP-KPP)"]
+[Source "내 대국 (2025.06.05, blitz, 시간패)"]
+[SetUp "1"]
+[FEN "8/8/3b4/p5pK/P3k1P1/8/8/8 w - - 0 44"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 이기지 못했다. 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *
+
+[Event "T4-M3: 내 대국 KNPP-KPP — 비기기"]
+[Module "T4"]
+[Goal "draw"]
+[Topic "내 대국 (KNPP-KPP)"]
+[Source "내 대국 (2026.04.08, blitz, 시간패)"]
+[SetUp "1"]
+[FEN "8/8/6k1/6pp/6P1/4nK1P/8/8 w - - 0 55"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 졌다 (비길 수 있었다). 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *

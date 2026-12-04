@@ -1,0 +1,23 @@
+[Event "T5-M1: 내 대국 KR-KPPPP — 비기기"]
+[Module "T5"]
+[Goal "draw"]
+[Side "b"]
+[Topic "내 대국 (KR-KPPPP)"]
+[Source "내 대국 (2025.11.09, blitz, 시간패)"]
+[SetUp "1"]
+[FEN "8/8/8/8/2k1P3/5P1P/5KP1/1r6 w - - 0 45"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 졌다 (비길 수 있었다). 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *
+
+[Event "T5-M2: 내 대국 KRPP-KPP — 비기기"]
+[Module "T5"]
+[Goal "draw"]
+[Side "b"]
+[Topic "내 대국 (KRPP-KPP)"]
+[Source "내 대국 (2025.11.11, blitz, 시간패)"]
+[SetUp "1"]
+[FEN "8/8/6Rk/1p5p/3K4/6P1/7P/8 b - - 0 55"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 졌다 (비길 수 있었다). 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *

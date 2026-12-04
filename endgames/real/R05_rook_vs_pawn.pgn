@@ -1,0 +1,57 @@
+[Event "T5-R1: 실전 KRP-KPPP — 비기기"]
+[Module "T5"]
+[Goal "draw"]
+[Topic "실전 (KRP-KPPP)"]
+[Source "Lichess 실제 대국 https://lichess.org/RMPvuTKb (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/1p6/2p5/1p2K3/3P4/6k1/7R/8 b - - 0 57"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T5-R2: 실전 KRPP-KPP — 비기기"]
+[Module "T5"]
+[Goal "draw"]
+[Side "b"]
+[Topic "실전 (KRPP-KPP)"]
+[Source "Lichess 실제 대국 https://lichess.org/P9d2uitG (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/Rkp5/8/2pPK3/2P5/8/8/8 b - - 0 50"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T5-R3: 실전 KRPP-KPP — 비기기"]
+[Module "T5"]
+[Goal "draw"]
+[Topic "실전 (KRPP-KPP)"]
+[Source "Lichess 실제 대국 https://lichess.org/Tz2CI4aY (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/8/2p5/5rK1/6p1/2P5/4k1P1/8 w - - 0 50"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T5-R4: 실전 KRPPP-KP — 비기기"]
+[Module "T5"]
+[Goal "draw"]
+[Side "b"]
+[Topic "실전 (KRPPP-KP)"]
+[Source "Lichess 실제 대국 https://lichess.org/yAIpulPY (레이팅 1800~2200) · 시간패"]
+[SetUp "1"]
+[FEN "8/8/8/2k5/R6P/5P2/1p3KP1/8 b - - 0 55"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T5-R5: 실전 KRP-KPPP — 비기기"]
+[Module "T5"]
+[Goal "draw"]
+[Side "b"]
+[Topic "실전 (KRP-KPPP)"]
+[Source "Lichess 실제 대국 https://lichess.org/RMO6Yw92 (레이팅 1800~2200) · 시간패"]
+[SetUp "1"]
+[FEN "4K3/1p6/2p1P1R1/8/8/7k/p7/8 b - - 0 54"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *

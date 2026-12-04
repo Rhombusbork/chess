@@ -1,0 +1,67 @@
+[Event "T11-M1: 내 대국 KRRP-KRP — 비기기"]
+[Module "T11"]
+[Goal "draw"]
+[Topic "내 대국 (KRRP-KRP)"]
+[Source "내 대국 (2024.12.17, rapid)"]
+[SetUp "1"]
+[FEN "8/8/8/6p1/4R3/4k2P/6r1/3RK3 b - - 0 37"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 졌다 (비길 수 있었다). 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *
+
+[Event "T11-M2: 내 대국 KRN-KRPP — 비기기"]
+[Module "T11"]
+[Goal "draw"]
+[Side "b"]
+[Topic "내 대국 (KRN-KRPP)"]
+[Source "내 대국 (2024.12.22, rapid)"]
+[SetUp "1"]
+[FEN "r7/P5R1/8/5k2/1n4P1/5K2/8/8 b - - 0 46"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 졌다 (비길 수 있었다). 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *
+
+[Event "T11-M3: 내 대국 KRPP-KNP — 이기기"]
+[Module "T11"]
+[Goal "win"]
+[Topic "내 대국 (KRPP-KNP)"]
+[Source "내 대국 (2026.04.14, blitz)"]
+[SetUp "1"]
+[FEN "8/8/1p6/8/2RK4/Pk4P1/7n/8 b - - 0 42"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 이기지 못했다. 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *
+
+[Event "T11-M4: 내 대국 KRBP-KRP — 이기기"]
+[Module "T11"]
+[Goal "win"]
+[Topic "내 대국 (KRBP-KRP)"]
+[Source "내 대국 (2025.06.15, blitz, 시간패)"]
+[SetUp "1"]
+[FEN "5R2/1k6/1B3K2/P3p3/8/8/6r1/8 b - - 0 47"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 이기지 못했다. 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *
+
+[Event "T11-M5: 내 대국 KRR-KRPP — 이기기"]
+[Module "T11"]
+[Goal "win"]
+[Side "b"]
+[Topic "내 대국 (KRR-KRPP)"]
+[Source "내 대국 (2025.10.19, blitz, 시간패)"]
+[SetUp "1"]
+[FEN "8/8/k4r2/8/4K3/1R4P1/P4r2/8 w - - 0 43"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 이기지 못했다. 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *
+
+[Event "T11-M6: 내 대국 KRNP-KRB — 비기기"]
+[Module "T11"]
+[Goal "draw"]
+[Topic "내 대국 (KRNP-KRB)"]
+[Source "내 대국 (2025.10.28, blitz, 시간패)"]
+[SetUp "1"]
+[FEN "8/8/8/1r4k1/5Nb1/8/1P3RK1/8 b - - 0 55"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 졌다 (비길 수 있었다). 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *

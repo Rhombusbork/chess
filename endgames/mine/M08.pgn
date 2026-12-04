@@ -1,0 +1,11 @@
+[Event "T8-M1: 내 대국 KPPP-KPP — 비기기"]
+[Module "T8"]
+[Goal "draw"]
+[Side "b"]
+[Topic "내 대국 (KPPP-KPP)"]
+[Source "내 대국 (2024.10.18, rapid)"]
+[SetUp "1"]
+[FEN "8/2Pk3p/8/5K2/p6P/8/P7/8 b - - 0 39"]
+[Result "*"]
+
+{ 내 실전에서 이 포지션을 졌다 (비길 수 있었다). 정답표 상대로 다시 두고, 어느 수에서 결과가 바뀌었는지 찾아본다. } *

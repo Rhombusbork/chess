@@ -1,4 +1,62 @@
-[Event "T1-R1: 실전 KBNP-KRP — 비기기"]
+[Event "T1-R1: 실전 KBNPP-KR — 비기기"]
+[Module "T1"]
+[Goal "draw"]
+[Side "b"]
+[Topic "실전 (KBNPP-KR)"]
+[Source "Lichess 실제 대국 https://lichess.org/w01nCFrW (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/4k3/4B3/8/7P/5KP1/5N2/1r6 b - - 0 46"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T1-R2: 실전 KBN-KPPP — 비기기"]
+[Module "T1"]
+[Goal "draw"]
+[Side "b"]
+[Topic "실전 (KBN-KPPP)"]
+[Source "Lichess 실제 대국 https://lichess.org/ZYiXa5df (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/8/2k1n1K1/4P1Pb/7P/8/8/8 w - - 0 68"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T1-R3: 실전 KBNP-KNP — 이기기"]
+[Module "T1"]
+[Goal "win"]
+[Topic "실전 (KBNP-KNP)"]
+[Source "Lichess 실제 대국 https://lichess.org/3obWjeLH (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/2K5/8/n4k1B/5p2/8/5N1P/8 b - - 0 60"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 이기지 못했다. 테이블베이스 기준으로는 이기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T1-R4: 실전 KBNP-KNP — 비기기"]
+[Module "T1"]
+[Goal "draw"]
+[Side "b"]
+[Topic "실전 (KBNP-KNP)"]
+[Source "Lichess 실제 대국 https://lichess.org/x9dQvbv2 (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/4bK2/2k5/5P2/2p1N3/7n/8/8 w - - 0 60"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T1-R5: 실전 KBNPP-KR — 이기기"]
+[Module "T1"]
+[Goal "win"]
+[Topic "실전 (KBNPP-KR)"]
+[Source "Lichess 실제 대국 https://lichess.org/wpfcSCvI (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/4k3/8/4P1NB/6rP/8/4K3/8 b - - 0 43"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 이기지 못했다. 테이블베이스 기준으로는 이기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T1-R6: 실전 KBNP-KRP — 비기기"]
 [Module "T1"]
 [Goal "draw"]
 [Topic "실전 (KBNP-KRP)"]
