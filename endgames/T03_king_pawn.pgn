@@ -1,0 +1,44 @@
+[Event "T3-1: 킹이 폰 앞 두 칸 — 항상 이긴다"]
+[Module "T3"]
+[Goal "win"]
+[Topic "킹+폰"]
+[Source "표준 이론 (Silman Part 3: Two Squares in Front)"]
+[SetUp "1"]
+[FEN "8/8/4k3/8/4K3/8/4P3/8 b - - 0 1"]
+[Result "*"]
+
+{ 킹이 폰 앞 두 칸에 있으면 폰 한 수로 대립을 되찾을 수 있다. 서두르지 말고 킹을 먼저 앞으로. } *
+
+[Event "T3-2: 6랭크의 킹 — 항상 이긴다"]
+[Module "T3"]
+[Goal "win"]
+[Topic "킹+폰"]
+[Source "표준 이론 (Silman Part 3·4: King and Pawn vs. Lone King)"]
+[SetUp "1"]
+[FEN "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1"]
+[Result "*"]
+
+{ 킹이 6랭크에서 폰 앞에 서 있으면 누구 차례든 이긴다. 옆으로 돌아 승격 칸을 지킨다. } *
+
+[Event "T3-3: 대립 지키기 — 수비"]
+[Module "T3"]
+[Goal "draw"]
+[Side "b"]
+[Topic "킹+폰"]
+[Source "표준 이론 (Silman Part 4: A Quick Tussle for Opposition)"]
+[SetUp "1"]
+[FEN "8/4k3/8/4K3/4P3/8/8/8 w - - 0 1"]
+[Result "*"]
+
+{ 백 킹이 오면 마주 보고, 폰이 오면 바로 앞 칸으로 물러난다. 대각선으로 물러나면 진다. } *
+
+[Event "T3-4: 정사각형 규칙"]
+[Module "T3"]
+[Goal "win"]
+[Topic "킹+폰"]
+[Source "표준 이론 (Silman Part 4: Entering the Square)"]
+[SetUp "1"]
+[FEN "8/8/8/P7/8/8/8/K5k1 b - - 0 1"]
+[Result "*"]
+
+{ 폰에서 승격 칸까지의 정사각형 안에 상대 킹이 들어오지 못하면 폰을 그냥 민다. } *

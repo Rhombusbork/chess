@@ -1,0 +1,22 @@
+[Event "T4-1: 잘못된 비숍 + 룩 폰 — 비긴다"]
+[Module "T4"]
+[Goal "draw"]
+[Side "b"]
+[Topic "잘못된 비숍"]
+[Source "표준 이론 (Silman Part 4: Bishop and Wrong Colored Rook-Pawn)"]
+[SetUp "1"]
+[FEN "7k/8/6K1/7P/8/8/8/5B2 w - - 0 1"]
+[Result "*"]
+
+{ 승격 칸과 비숍 색이 다르면 수비 킹이 구석에 있는 한 비긴다. 구석에서 나오지 않는다. } *
+
+[Event "T4-2: 맞는 비숍 + 룩 폰 — 이긴다"]
+[Module "T4"]
+[Goal "win"]
+[Topic "잘못된 비숍"]
+[Source "표준 이론 (Silman Part 4: Bishop and Wrong Colored Rook-Pawn)"]
+[SetUp "1"]
+[FEN "7k/8/6K1/7P/8/8/8/2B5 w - - 0 1"]
+[Result "*"]
+
+{ 비숍이 승격 칸을 지킬 수 있으면 이긴다. 스테일메이트만 피해서 폰을 민다. } *

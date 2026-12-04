@@ -1,0 +1,34 @@
+[Event "T7-1: 퀸 대 7랭크 나이트 폰 — 이긴다"]
+[Module "T7"]
+[Goal "win"]
+[Topic "퀸 대 폰"]
+[Source "표준 이론 (Silman Part 4: Queen vs. Pawn on 7th Rank)"]
+[SetUp "1"]
+[FEN "8/8/8/8/5Q2/8/1pk5/7K w - - 0 1"]
+[Result "*"]
+
+{ 체크와 핀으로 상대 킹을 폰 앞 칸으로 몰아 한 수를 벌고, 그 사이 내 킹을 한 칸씩 데려온다. } *
+
+[Event "T7-2: 퀸 대 7랭크 비숍 폰 — 스테일메이트 무승부"]
+[Module "T7"]
+[Goal "draw"]
+[Side "b"]
+[Topic "퀸 대 폰"]
+[Source "표준 이론 (Silman Part 4: Queen vs. Pawn on 7th Rank)"]
+[SetUp "1"]
+[FEN "7Q/8/8/8/8/8/2pk4/7K w - - 0 1"]
+[Result "*"]
+
+{ 비숍 폰은 폰을 잡히면 구석으로 가서 스테일메이트를 노린다. 백 킹이 멀면 비긴다. } *
+
+[Event "T7-3: 퀸 대 7랭크 룩 폰 — 무승부"]
+[Module "T7"]
+[Goal "draw"]
+[Side "b"]
+[Topic "퀸 대 폰"]
+[Source "표준 이론 (Silman Part 4: Queen vs. Pawn on 7th Rank)"]
+[SetUp "1"]
+[FEN "8/8/8/8/5Q2/8/pk6/7K w - - 0 1"]
+[Result "*"]
+
+{ 룩 폰도 구석 스테일메이트 때문에 백 킹이 멀면 비긴다. 킹을 승격 칸 옆 구석에 붙인다. } *

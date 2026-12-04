@@ -1,0 +1,10 @@
+[Event "T5-1: 룩 대 폰 — 킹 차단"]
+[Module "T5"]
+[Goal "win"]
+[Topic "룩 대 폰"]
+[Source "표준 이론 (Silman Part 3: Rook vs. Lone Pawn)"]
+[SetUp "1"]
+[FEN "8/8/8/8/8/2k5/2p5/K6R w - - 0 1"]
+[Result "*"]
+
+{ 룩으로 승격 칸을 지키고 내 킹을 데려온다. 상대 킹이 폰을 받쳐도 시간이 있으면 이긴다. } *

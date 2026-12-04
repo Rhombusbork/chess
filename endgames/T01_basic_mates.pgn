@@ -1,0 +1,54 @@
+[Event "T1-1: 킹+퀸 대 킹 — 상자 줄이기"]
+[Module "T1"]
+[Goal "win"]
+[Topic "기본 메이트"]
+[Source "표준 이론 (Silman Part 1: The Box)"]
+[SetUp "1"]
+[FEN "8/8/8/3k4/8/8/8/2Q1K3 w - - 0 1"]
+[Result "*"]
+
+{ 퀸으로 상대 킹을 상자에 가두고 상자를 줄인다. 내 킹을 데려와 마무리한다. 상자를 줄일 때마다 스테일메이트를 확인한다. } *
+
+[Event "T1-2: 킹+퀸 대 킹 — 스테일메이트 경계"]
+[Module "T1"]
+[Goal "win"]
+[Topic "기본 메이트"]
+[Source "표준 이론 (Silman Part 1: Stalemate Alert!)"]
+[SetUp "1"]
+[FEN "k7/8/2K5/8/8/8/8/1Q6 w - - 0 1"]
+[Result "*"]
+
+{ 상대 킹이 구석에 있으면 퀸을 나이트 거리에 두지 않는다. 움직일 칸이 하나라도 남는지 확인한 뒤 둔다. } *
+
+[Event "T1-3: 킹+룩 대 킹 — 상자"]
+[Module "T1"]
+[Goal "win"]
+[Topic "기본 메이트"]
+[Source "표준 이론 (Silman Part 1: The Box)"]
+[SetUp "1"]
+[FEN "8/8/8/3k4/8/8/8/R3K3 w - - 0 1"]
+[Result "*"]
+
+{ 룩으로 상자를 만들고, 킹으로 룩을 지키며 상자를 한 줄씩 줄인다. 킹끼리 마주 보게 해서 룩으로 체크한다. } *
+
+[Event "T1-4: 킹+룩 대 킹 — 구석에서 시작"]
+[Module "T1"]
+[Goal "win"]
+[Topic "기본 메이트"]
+[Source "표준 이론 (Silman Part 1: The Box)"]
+[SetUp "1"]
+[FEN "7k/8/8/8/8/8/8/R5K1 w - - 0 1"]
+[Result "*"]
+
+{ 상대 킹이 이미 가장자리에 있다. 룩으로 그 줄에 가두고 킹을 마주 보게 가져온다. } *
+
+[Event "T1-5: 두 비숍 대 킹"]
+[Module "T1"]
+[Goal "win"]
+[Topic "기본 메이트"]
+[Source "표준 이론 (Silman Part 5: Two Bishops vs. Lone King)"]
+[SetUp "1"]
+[FEN "8/8/8/3k4/8/8/8/2B1KB2 w - - 0 1"]
+[Result "*"]
+
+{ 두 비숍을 나란히 대각선 벽으로 쓰고 킹으로 밀어 구석으로 몬다. 스테일메이트에 특히 조심한다. } *

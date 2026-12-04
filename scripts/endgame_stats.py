@@ -9,8 +9,9 @@
 재료 유형(예: KRP-KR)별로 모으고, 이론 모듈(T1~T11)에 대응시킨다.
 
 사용법:
-  .venv/bin/python scripts/endgame_stats.py collect --n 4000   # 엔드게임 n개 수집 (DB 스트리밍 + 테이블베이스)
-  .venv/bin/python scripts/endgame_stats.py report             # 표 출력
+  .venv/bin/python scripts/endgame_stats.py scan --n 3500 --month 2026-09   # 1단계: 후보 수집 (빠름)
+  .venv/bin/python scripts/endgame_stats.py judge                            # 2단계: 테이블베이스 판정
+  .venv/bin/python scripts/endgame_stats.py report [--no-time]               # 표 출력
 """
 import argparse
 import collections
@@ -93,22 +94,23 @@ def module_of(sig: str, b: chess.Board) -> str:
     return "T11 기타 재료"
 
 
-def collect(n_target: int):
+CAND = ROOT / ".cache" / "endgame_candidates.jsonl"
+
+
+def scan(n_target: int, month: str):
+    """1단계: DB를 멈추지 않고 읽으며 7기물 진입 포지션 후보만 모은다 (테이블베이스 조회 없음)."""
+    import re
     import zstandard
-    req = urllib.request.Request(he.DB_URL, headers=he.UA)
-    resp = urllib.request.urlopen(req, timeout=60)
+    url = he.DB_URL.replace("2026-10", month)
+    resp = urllib.request.urlopen(urllib.request.Request(url, headers=he.UA), timeout=60)
     text = io.TextIOWrapper(zstandard.ZstdDecompressor().stream_reader(resp), encoding="utf-8", errors="replace")
-    done = set()
-    if OUT.exists():
-        done = {json.loads(l)["site"] for l in OUT.read_text().splitlines()}
-    f = OUT.open("a")
-    found = len(done)
-    games = eligible = 0
-    import re as _re
-    hdr = _re.compile(r'^\[(\w+) "(.*)"\]')
+    seen = set()
+    for f in (OUT, CAND):
+        if f.exists():
+            seen |= {json.loads(l)["site"] for l in f.read_text().splitlines()}
+    hdr = re.compile(r'^\[(\w+) "(.*)"\]')
 
     def raw_games():
-        """원문 PGN을 대국 단위로 (헤더 dict, 원문) 내보낸다."""
         heads, lines, in_moves = {}, [], False
         for line in text:
             if line.startswith("[Event ") and in_moves:
@@ -120,60 +122,76 @@ def collect(n_target: int):
             elif line.strip():
                 in_moves = True
             lines.append(line)
-        if lines:
-            yield heads, "".join(lines)
 
-    for h, raw in raw_games():
-        if found >= n_target:
-            break
-        games += 1
+    games = eligible = found = 0
+    with CAND.open("a") as out:
         try:
-            we, be = int(h.get("WhiteElo", 0)), int(h.get("BlackElo", 0))
-        except ValueError:
-            continue
-        if not (he.RMIN <= we <= he.RMAX and he.RMIN <= be <= he.RMAX):
-            continue
-        ev = h.get("Event", "")
-        if "Bullet" in ev or "Correspondence" in ev or h.get("Result") not in ("1-0", "0-1", "1/2-1/2"):
-            continue
-        game = chess.pgn.read_game(io.StringIO(raw))
-        if game is None:
-            continue
-        h = game.headers
-        eligible += 1
-        if h.get("Site") in done:
-            continue
-        board = game.board()
-        entry = None
-        for mv in game.mainline_moves():
-            board.push(mv)
-            if chess.popcount(board.occupied) <= 7:
-                entry = board.copy()
-                break
-        if entry is None or entry.is_game_over():
-            continue
-        tb = he.tablebase(entry.fen())
-        cat = tb.get("category")
-        if cat not in ("win", "loss", "draw", "cursed-win", "blessed-loss"):
-            continue
-        # 테이블베이스 판정을 백 시점으로 (cursed·blessed는 실전상 무승부로 본다)
-        stm = {"win": 1, "loss": -1, "draw": 0, "cursed-win": 0, "blessed-loss": 0}[cat]
-        tb_white = stm if entry.turn == chess.WHITE else -stm
-        res_white = {"1-0": 1, "0-1": -1, "1/2-1/2": 0}[h["Result"]]
-        sig, strong = signature(entry)
-        sign = 1 if strong == chess.WHITE else -1
-        rec = {"site": h.get("Site"), "sig": sig, "module": module_of(sig, entry), "fen": entry.fen(),
-               "tb": tb_white * sign, "result": res_white * sign,  # 재료가 많은 쪽 시점
-               "termination": h.get("Termination", ""), "event": ev}
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        f.flush()
-        found += 1
-        if found % 200 == 0:
-            print(f"  엔드게임 {found}/{n_target} (대국 {games:,}판 읽음, 대상 {eligible:,}판)", file=sys.stderr)
-    f.close()
+            for h, raw in raw_games():
+                if found >= n_target:
+                    break
+                games += 1
+                try:
+                    we, be = int(h.get("WhiteElo", 0)), int(h.get("BlackElo", 0))
+                except ValueError:
+                    continue
+                ev = h.get("Event", "")
+                if not (he.RMIN <= we <= he.RMAX and he.RMIN <= be <= he.RMAX) or "Bullet" in ev \
+                        or "Correspondence" in ev or h.get("Result") not in ("1-0", "0-1", "1/2-1/2"):
+                    continue
+                eligible += 1
+                if h.get("Site") in seen:
+                    continue
+                game = chess.pgn.read_game(io.StringIO(raw))
+                if game is None:
+                    continue
+                board = game.board()
+                entry = None
+                for mv in game.mainline_moves():
+                    board.push(mv)
+                    if chess.popcount(board.occupied) <= 7:
+                        entry = board
+                        break
+                if entry is None or entry.is_game_over():
+                    continue
+                out.write(json.dumps({"site": h.get("Site"), "fen": entry.fen(), "result": h["Result"],
+                                      "termination": h.get("Termination", ""), "event": ev}) + "\n")
+                found += 1
+                if found % 500 == 0:
+                    out.flush()
+                    print(f"  후보 {found}/{n_target} (대국 {games:,}판, 대상 {eligible:,}판)", file=sys.stderr)
+        except Exception as e:  # 연결이 끊겨도 모은 것은 남긴다
+            print(f"  스트림 중단: {e}", file=sys.stderr)
     resp.close()
+    print(f"후보 수집: {found}개 ({month}, 대국 {games:,}판, 대상 {eligible:,}판) → {CAND}")
+
+
+def judge():
+    """2단계: 후보를 테이블베이스로 판정해 엔드게임 기록에 더한다."""
+    done = {json.loads(l)["site"] for l in OUT.read_text().splitlines()} if OUT.exists() else set()
+    cands = [json.loads(l) for l in CAND.read_text().splitlines()] if CAND.exists() else []
+    todo = [c for c in cands if c["site"] not in done]
+    added = 0
+    with OUT.open("a") as f:
+        for i, c in enumerate(todo, 1):
+            entry = chess.Board(c["fen"])
+            tb = he.tablebase(c["fen"])
+            cat = tb.get("category")
+            if cat not in ("win", "loss", "draw", "cursed-win", "blessed-loss"):
+                continue
+            stm = {"win": 1, "loss": -1, "draw": 0, "cursed-win": 0, "blessed-loss": 0}[cat]
+            tb_white = stm if entry.turn == chess.WHITE else -stm
+            res_white = {"1-0": 1, "0-1": -1, "1/2-1/2": 0}[c["result"]]
+            sig, strong = signature(entry)
+            sign = 1 if strong == chess.WHITE else -1
+            f.write(json.dumps({"site": c["site"], "sig": sig, "module": module_of(sig, entry), "fen": c["fen"],
+                                "tb": tb_white * sign, "result": res_white * sign,
+                                "termination": c["termination"], "event": c["event"]}, ensure_ascii=False) + "\n")
+            added += 1
+            if i % 200 == 0:
+                f.flush()
+                print(f"  판정 {i}/{len(todo)}", file=sys.stderr)
     he.save_tb()
-    print(f"수집 완료: 엔드게임 {found}개 (대국 {games:,}판 읽음, 대상 {eligible:,}판) → {OUT}")
+    print(f"판정 완료: {added}개 추가 → 총 {len(done) + added}개")
 
 
 def report(exclude_time=False):
@@ -218,8 +236,14 @@ def report(exclude_time=False):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["collect", "report"])
+    ap.add_argument("cmd", choices=["scan", "judge", "report"])
     ap.add_argument("--n", type=int, default=4000)
+    ap.add_argument("--month", default="2026-09", help="Lichess 공개 DB 월 (YYYY-MM)")
     ap.add_argument("--no-time", action="store_true", help="시간패 대국 제외")
     a = ap.parse_args()
-    collect(a.n) if a.cmd == "collect" else report(a.no_time)
+    if a.cmd == "scan":
+        scan(a.n, a.month)
+    elif a.cmd == "judge":
+        judge()
+    else:
+        report(a.no_time)

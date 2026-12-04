@@ -1,0 +1,34 @@
+[Event "T2-1: 대립 — 수비 쪽이 대립을 잡으면 비긴다"]
+[Module "T2"]
+[Goal "draw"]
+[Side "b"]
+[Topic "대립"]
+[Source "표준 이론 (Silman Part 2: Opposition)"]
+[SetUp "1"]
+[FEN "8/8/4k3/8/4K3/4P3/8/8 w - - 0 1"]
+[Result "*"]
+
+{ 백 킹 바로 앞에서 마주 보는 자리(대립)를 지킨다. 백 킹이 옆으로 가면 나도 따라간다. } *
+
+[Event "T2-2: 대립 — 대립을 잡은 쪽이 이긴다"]
+[Module "T2"]
+[Goal "win"]
+[Topic "대립"]
+[Source "표준 이론 (Silman Part 2: Opposition)"]
+[SetUp "1"]
+[FEN "8/8/4k3/8/4K3/4P3/8/8 b - - 0 1"]
+[Result "*"]
+
+{ 흑이 물러나면 옆으로 돌아 들어가 핵심 칸(폰 앞 두 칸 줄)을 차지한다. } *
+
+[Event "T2-3: 룩 폰 — 구석을 잡으면 비긴다"]
+[Module "T2"]
+[Goal "draw"]
+[Side "b"]
+[Topic "룩 폰"]
+[Source "표준 이론 (Silman Part 2: Rook-Pawns)"]
+[SetUp "1"]
+[FEN "k7/8/1K6/P7/8/8/8/8 w - - 0 1"]
+[Result "*"]
+
+{ 룩 폰은 수비 킹이 승격 칸 앞 구석에 들어가면 비긴다. 구석과 그 옆 칸만 오간다. } *
