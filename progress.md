@@ -20,7 +20,7 @@
 - [ ] 오프닝 → 엔드게임 전환 기준 (예: 구조 A/B/C 요약 + 구조당 명국 5판 완료)
 
 ## 다음 할 일
-- [x] 트레이너 웹 앱 P1~P4 로컬 완성 (2026-12-04). 남은 것: P0 GitHub 저장소·Pages 배포 → `trainer_plan.md` 10장
+- [x] 트레이너 웹 앱 P0~P4 완성·배포 (2026-12-04): https://rhombusbork.github.io/chess/ (저장소 Rhombusbork/chess, 공개)
 - [x] 최소 레퍼토리 라인 목록 작성 → `repertoire/line_list.md` (1차 약 30라인)
 - [x] KIA 챕터 1 (vs 프렌치형) PGN 3라인 — 1-3은 엔진 확인 필요
 - [ ] 프렌치 4-1 (2.d3, KIA 거울) → 프렌치 1-2, 1-3 PGN 제작

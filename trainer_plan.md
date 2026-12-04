@@ -206,7 +206,7 @@ GitHub Actions
 
 | 단계 | 상태 |
 |---|---|
-| P0 준비 | `.gitignore`, `.github/workflows/pages.yml` 작성. **남은 것: GitHub 저장소 생성, push, Pages Source를 "GitHub Actions"로 설정** (9장 확인 필요) |
+| P0 준비 | 완료. 저장소 https://github.com/Rhombusbork/chess (공개), Pages Source = GitHub Actions, 사이트 https://rhombusbork.github.io/chess/ |
 | P1 데이터 | 완료. `scripts/build_data.py` + 검증 테스트 `scripts/tests/run_tests.sh` (모순·불법 수 픽스처) |
 | P2 연습 루프 | 완료. 오답 시 되돌림, 2회 오답 시 화살표, "모르겠음" 버튼, 상대 수 자동 진행 |
 | P3 SRS·대시보드 | 완료. 학습 모드, 라이트너 7단계, 자주 틀리는 포지션 Top 10과 "여기부터 연습", 내보내기/가져오기 |
