@@ -118,6 +118,19 @@ def best_level(board: chess.Board) -> int:
     return level_of_position(board, board.turn)
 
 
+def gives_material(board: chess.Board, mv: chess.Move) -> bool:
+    """이 수 다음 상대가 공짜로 잡을 수 있는 내 기물·폰이 생기는가 (지켜지지 않은 것이 공격받음)."""
+    b = board.copy()
+    b.push(mv)
+    me = board.turn
+    for sq in chess.SquareSet(b.occupied_co[me]):
+        if b.piece_type_at(sq) == chess.KING:
+            continue
+        if b.is_attacked_by(not me, sq) and not b.is_attacked_by(me, sq):
+            return True
+    return False
+
+
 def opponent_move(sess: dict, board: chess.Board) -> tuple[chess.Move, str]:
     key, R, p = sess["engine"], sess["R"], sess["p"]
     e = engine(key)
@@ -128,9 +141,13 @@ def opponent_move(sess: dict, board: chess.Board) -> tuple[chess.Move, str]:
         return natural, "사람다운 수"
     target = best_level(board)
     lv = move_levels(board, ranked)
-    for mv in ranked:
-        if lv[mv] >= target:
-            return mv, "버티는 수"
+    keep = [mv for mv in ranked if lv[mv] >= target]
+    if target == 1 and keep:
+        # 무승부 포지션에서 공격하는 쪽: 재료를 내주지 않는 수를 우선한다 (사람처럼 끝까지 승격을 노린다)
+        safe = [mv for mv in keep if not gives_material(board, mv)]
+        return (safe or keep)[0], "버티며 이기려는 수"
+    if keep:
+        return keep[0], "버티는 수"
     # Maia 상위 5수에 결과를 지키는 수가 없으면 진실 판정의 최선 수
     if chess.popcount(board.occupied) <= 7:
         tbm = [m for m in he.tablebase(board.fen())["moves"]]

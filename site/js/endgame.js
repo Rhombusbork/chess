@@ -279,12 +279,14 @@ class EndgameTrainer {
     const tb = await tablebase(this.chess.fen());
     const moves = tb.moves.map((m) => ({ ...m, lv: afterMove(m.category) }));
     const bestLv = Math.max(...moves.map((m) => m.lv));
-    let cands = moves.filter((m) => m.lv === bestLv);
-    const oppWinning = bestLv === 2;
-    // 기본: 지고 있으면 가장 오래 버티는 수, 이기고 있으면 가장 빨리 이기는 수
-    cands.sort((a, b) => oppWinning ? dist(a) - dist(b) : dist(b) - dist(a));
-    if (store.settings.egOpp === 'best' || oppWinning || cands.length === 1) return cands[0];
-    // 까다로운: 후보 몇 개에 대해, 그 수 다음 내가 목표를 지키는 수가 몇 개인지 세서 가장 적은 수를 고른다
+    const cands = moves.filter((m) => m.lv === bestLv);
+    // 상대가 이기는 중(내 실수가 되돌려지지 않은 경우): 가장 빨리 이긴다
+    if (bestLv === 2) return cands.sort((a, b) => dist(a) - dist(b))[0];
+    // 상대가 무승부를 지키며 공격하는 중(내 목표가 비기기): 아득바득 이기려고 둔다
+    if (bestLv === 1 && this.goal === 1) return this.chooseAttack(cands);
+    // 상대가 지는 중(내 목표가 이기기): 가장 오래 버틴다. 까다로운 모드면 내 정답 수가 가장 적게 남는 수
+    cands.sort((a, b) => dist(b) - dist(a));
+    if (store.settings.egOpp === 'best' || cands.length === 1) return cands[0];
     const top = cands.slice(0, 6);
     let pick = top[0], fewest = Infinity;
     for (const c of top) {
@@ -296,6 +298,45 @@ class EndgameTrainer {
       if (good < fewest || (good === fewest && dist(c) > dist(pick))) { fewest = good; pick = c; }
     }
     return pick;
+  }
+
+  /**
+   * 무승부 포지션에서 이기려는 쪽의 수: 사람처럼 끝까지 승격을 노린다.
+   * 1) 재료를 내주지 않는다 2) 킹을 폰 곁에 두고 폰을 무방비로 두지 않는다 3) 안전하면 폰을 민다
+   * 4) 까다로운 모드면 함정이 많은 수(내가 지는 응수가 많고 비기는 응수가 적은 수)
+   */
+  async chooseAttack(cands) {
+    const me = this.my, them = me === 'w' ? 'b' : 'w';
+    const cheb = (a, b) => Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(+a[1] - +b[1]));
+    const kingSq = (g, c) => g.board().flat().find((p) => p && p.type === 'k' && p.color === c)?.square;
+    const rank = (sq, c) => (c === 'w' ? +sq[1] : 9 - +sq[1]);
+    let best = null, bestScore = -Infinity;
+    for (const c of cands.slice(0, 10)) {
+      const g = new Chess(this.chess.fen());
+      const mv = g.move({ from: c.uci.slice(0, 2), to: c.uci.slice(2, 4), promotion: c.uci[4] });
+      if (g.isGameOver()) continue;
+      const r = await tablebase(g.fen());
+      const hold = r.moves.filter((m) => afterMove(m.category) >= 1);
+      const lose = r.moves.length - hold.length;
+      let score = 0;
+      // 1) 내가 결과를 지키면서 바로 잡을 수 있게 되면 큰 감점
+      if (hold.some((m) => m.san.includes('x'))) score -= 1000;
+      // 2) 가장 앞선 폰을 지킨다
+      const pawns = g.board().flat().filter((p) => p && p.type === 'p' && p.color === them);
+      if (pawns.length) {
+        const lead = pawns.sort((a, b) => rank(b.square, them) - rank(a.square, them))[0].square;
+        const myK = kingSq(g, me), theirK = kingSq(g, them);
+        const defended = g.isAttacked(lead, them);
+        if (!defended && cheb(myK, lead) <= 2) score -= 200;
+        score -= 10 * cheb(theirK, lead);
+        // 3) 안전하게 폰을 민다
+        if (mv.piece === 'p') score += 30;
+      }
+      // 4) 함정
+      if (store.settings.egOpp !== 'best') score += 15 * lose - 10 * hold.length;
+      if (score > bestScore) { bestScore = score; best = c; }
+    }
+    return best || cands[0];
   }
 
   goodMoves() {
