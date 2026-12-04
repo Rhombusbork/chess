@@ -153,9 +153,9 @@
 
 ---
 
-## 5. 쥐어짜내기 훈련 설계 (2026-12-04 추가)
+## 4. 쥐어짜내기 훈련 설계 (2026-12-04 추가)
 
-### 5-1. 훈련할 기술 목록
+### 4-1. 훈련할 기술 목록
 "쥐어짜내기"는 막연한 감각이 아니라 이름 붙일 수 있는 기술들의 묶음이다. 기술마다 포지션 세트를 따로 만든다.
 
 | 쪽 | 기술 | 한 줄 설명 |
@@ -174,16 +174,16 @@
 | | 함정과 스윈들 | 상대에게 이기기는 하지만 길고 지루한 길을 남긴다. 실수할 기회를 준다 |
 | | 마음가짐 | 서둘러 포기하지 않고, 감정으로 두지 않는다 |
 
-### 5-2. 훈련 방식 (기술 하나당)
+### 4-2. 훈련 방식 (기술 하나당)
 1. **개념**: 기술을 한 줄로 정리하고, 그 기술이 나온 명국 2~3판을 본다.
 2. **포지션 세트**: 책과 명국에서 그 기술이 필요한 포지션을 5~10개 고른다. 내 실전 게임에서 결과가 바뀐 엔드게임도 넣는다.
-3. **둬 보기**: 저항하는 엔진(5-3)과 **양쪽 색으로** 둔다. 실전처럼 시계를 쓴다.
+3. **둬 보기**: 저항하는 엔진(4-3)과 **양쪽 색으로** 둔다. 실전처럼 시계를 쓴다.
 4. **채점**: 기술적으로 결과가 바뀐 수(이길 것을 비기거나, 비길 것을 짐)를 찾는다. 7기물 이하는 테이블베이스, 그 이상은 Stockfish로 본다.
 5. **반복**: 실패한 포지션을 간격 반복 목록에 넣는다. 성공률이 50~70%가 되도록 상대 강도를 조절한다.
 
 **기록할 지표**: 이길 포지션을 이긴 비율(전환율), 비길 포지션을 비긴 비율(세이브율). 기술별로 따로 본다.
 
-### 5-3. 저항하는 엔진 만들기
+### 4-3. 저항하는 엔진 만들기
 **문제**: Stockfish의 약화 모드(Skill Level, UCI_Elo)는 사람처럼 실수하지 않는다. 무작위로 약한 수를 섞는 방식이라 어색하다. Stockfish 개발자도 사람처럼 두게 만드는 것은 목표가 아니라고 했다. ([Stockfish UCI 문서](https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands), [Lichess 포럼](https://lichess.org/forum/general-chess-discussion/what-the-hell-is-wrong-with-lichess-stockfish-level-1))
 
 **재료: Maia (사람 모방 엔진)**
@@ -218,7 +218,7 @@ Maia만 쓰면 너무 약하거나 이상하게 둘 수 있고, Stockfish만 쓰
 
 → 로컬에서 Maia-3의 엔드게임 품질과 p·R 값을 먼저 시험하고, 쓸 만하면 트레이너에 옮긴다.
 
-### 5-4. 특화 자료
+### 4-4. 특화 자료
 | 분야 | 자료 | 메모 |
 |---|---|---|
 | 그라인드 | Magnus Carlsen·David Howell, 『Grind Like a Grandmaster』 (New in Chess, 2023) | 칼센의 2021 세계선수권에서 출발했다. 출판사는 모든 레벨이 읽을 수 있다고 소개한다. 긴 시간 제한에 더 맞는다는 서평이 있다. ([NIC](https://newinchess.com/grind-like-a-grandmaster), [서평](https://chessscotland.com/news/grind-like-a-grandmaster)) |
@@ -232,15 +232,15 @@ Maia만 쓰면 너무 약하거나 이상하게 둘 수 있고, Stockfish만 쓰
 | 실전 연습 | Glenn Flear, 『Practical Endgame Play』 / Jacob Aagaard, 『GM Preparation: Endgame Play』 | 1-5 참고. Aagaard는 고급 |
 | 수비 이론 | Jan Markos, ChessBase 「The Winning Academy」 연재 | 수비 네 가지(요새, 반격, 단순화, 방해) |
 
-- **추천 시작점**: 『Grind Like a Grandmaster』(그라인드)와 『The Complete Chess Swindler』(수비). 둘 다 쥐어짜내기에 바로 맞는 책이다. 포지션 세트(5-2)의 재료로 쓴다.
+- **추천 시작점**: 『Grind Like a Grandmaster』(그라인드)와 『The Complete Chess Swindler』(수비). 둘 다 쥐어짜내기에 바로 맞는 책이다. 포지션 세트(4-2)의 재료로 쓴다.
 - **내 게임도 재료다**: 내 Lichess·Chess.com 게임에서 엔드게임 평가가 크게 바뀐 포지션을 자동으로 뽑을 수 있다(계정 이름 필요). 내가 실제로 실수하는 유형이 바로 연습할 기술이다.
 
-## 4. 정할 것
+## 5. 정할 것
 - [ ] 시작 시점: 오프닝 라인을 트레이너에서 어느 정도 익히면 넘어갈지
 - [ ] 이론 교재: Silman(레이팅 구간별) / Chessable 100 Endgames / 둘 다
 - [x] 트레이너에 엔드게임 모드 추가 → 3장 명세 (2026-12-04)
 - [ ] 포지션 노트 폴더 이름 (`endgames/` 제안)
 - [ ] 사람 연습 상대(친구, 코치) 구하기
-- [ ] 저항하는 엔진(5-3): 로컬에서 Maia-3 시험부터 할지
-- [ ] 쥐어짜내기 교재: 『Grind Like a Grandmaster』, 『The Complete Chess Swindler』 등 (5-4)
+- [ ] 저항하는 엔진(4-3): 로컬에서 Maia-3 시험부터 할지
+- [ ] 쥐어짜내기 교재: 『Grind Like a Grandmaster』, 『The Complete Chess Swindler』 등 (4-4)
 - [ ] 내 게임 분석용 계정 이름(Lichess·Chess.com)
