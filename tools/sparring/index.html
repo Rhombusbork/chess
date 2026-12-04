@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>엔드게임 스파링 (로컬)</title>
+  <link rel="stylesheet" href="/vendor/chessground.base.css">
+  <link rel="stylesheet" href="/vendor/chessground.brown.css">
+  <link rel="stylesheet" href="/vendor/chessground.cburnett.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header><span class="brand">♞ 엔드게임 스파링 (로컬)</span></header>
+  <main id="app">
+    <form class="form" id="setup">
+      <label>포지션 <select name="pos"></select></label>
+      <label>또는 FEN 직접 입력 <input name="fen" placeholder="비워 두면 위 포지션"></label>
+      <label>내 색 <select name="side"><option value="w">백</option><option value="b">흑</option></select></label>
+      <label>목표 <select name="goal"><option value="win">이기기</option><option value="draw">비기기 (버티기)</option></select></label>
+      <label>비기기 목표: 버틸 수 <input type="number" name="hold" min="5" max="200" value="30"></label>
+      <p class="muted small">상대 엔진은 판마다 무작위로 고르고, 끝난 뒤에 공개합니다. 두는 동안에는 정답을 알려주지 않습니다.</p>
+      <button class="btn primary">시작</button>
+    </form>
+    <div class="practice" id="play" hidden>
+      <div class="board-col">
+        <div class="session-bar"><b id="title"></b><span id="meta" class="muted small"></span></div>
+        <div class="board-wrap"><div id="board" class="cg-wrap"></div></div>
+        <div id="status" class="status"></div>
+        <div class="controls"><button class="btn" id="stop">여기서 끝내고 판정</button><button class="btn" id="again">새 판</button></div>
+      </div>
+      <aside class="panel"><ol id="log" class="log"></ol><div id="result"></div></aside>
+    </div>
+  </main>
+  <script type="module" src="/tools/sparring/sparring.js"></script>
+</body>
+</html>

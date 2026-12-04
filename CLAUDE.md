@@ -56,6 +56,7 @@ Claude는 여기서 나의 학습 파트너이자 코치 역할을 한다. **답
 | `scripts/build_data.py` | PGN 검증(합법수, 레퍼토리 모순) 후 트레이너 데이터 생성 | |
 | `scripts/explore.py` | Lichess 오프닝 익스플로러 조회(빈도, 득점) | 기준: **Lichess 2000+, 모든 시간 제한** |
 | `scripts/human_eval.py` | 실제 사람 엔드게임 포지션 수집(Lichess 공개 DB)과 엔진의 사람다움 평가(사람 수 일치율, 실수율) | 데이터: `.cache/human_endgames.jsonl` |
+| `scripts/sparring.py` | **엔드게임 스파링 (로컬)**: 사람처럼 저항하는 엔진(Maia-3 풀 + 테이블베이스·Stockfish 판정)과 포지션 두기. 끝난 뒤 결과가 바뀐 수 표시, 강도 자동 조절 | 실행 후 http://127.0.0.1:8790 · 기록 `.cache/sparring_log.jsonl` |
 | `scripts/engine_check.py` | Stockfish로 라인 점검(내 수의 손실, 라인 끝 평가) | Stockfish 19: `.cache/stockfish/` |
 
 - **Lichess 토큰은 `.env`에 있다. 절대 커밋하지 않는다**(`.gitignore`에 포함). 조회 결과와 엔진 결과는 `.cache/`에 캐시된다.
