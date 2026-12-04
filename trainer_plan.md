@@ -1,7 +1,7 @@
 # 오프닝 트레이너 웹 앱 제작 계획 (GitHub Pages)
 
 > 구조: A / B / C 전부 (레퍼토리 전체를 연습하는 도구)
-> 이 문서만 보고 다른 세션에서 바로 제작을 시작할 수 있게 쓴다. 먼저 `CLAUDE.md`와 `repertoire/chessable_plan.md`(PGN 작성 규칙)를 읽는다.
+> 이 문서만 보고 다른 세션에서 바로 제작을 시작할 수 있게 쓴다. 먼저 `CLAUDE.md`, `docs/opening_project.md`, `repertoire/chessable_plan.md`(PGN 작성 규칙)를 읽는다.
 
 ---
 
@@ -10,7 +10,7 @@
 - Chessable MoveTrainer처럼 **내 레퍼토리 라인을 수 단위로 연습**하는 웹 앱을 만든다.
 - 앱은 GitHub Pages로 배포하는 **"내 체스 공부 페이지"**의 첫 기능이다. 나중에 구조 노트, 퀴즈, 복기도 이 사이트에 붙인다.
 - **사용자가 직접 할 일을 최소로 한다.** Claude가 `repertoire/`에 PGN을 쓰고 push하면 GitHub Actions가 검증, 변환, 배포까지 자동으로 한다.
-- CLAUDE.md 원칙대로 수만 맞히는 앱이 아니라 **수마다 계획 주석을 보여주는 앱**이어야 한다.
+- 공부 원칙(CLAUDE.md, docs/opening_project.md)대로 수만 맞히는 앱이 아니라 **수마다 계획 주석을 보여주는 앱**이어야 한다.
 
 ---
 
