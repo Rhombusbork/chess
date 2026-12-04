@@ -62,8 +62,10 @@ def engine(key: str) -> chess.engine.SimpleEngine:
 
 def load_state() -> dict:
     s = json.loads(STATE.read_text()) if STATE.exists() else {}
-    s.setdefault("R", 1900)
-    s.setdefault("p", 0.85)
+    # 시작: 사람 수준. p=0이면 Maia가 원래 둘 수를 그대로 둔다(실수율이 사람과 비슷, 강도 표 1-2a·calibrate).
+    # R 1700 ≈ 체스닷컴 래피드 1400대를 Lichess 기준으로 대략 환산한 값 (정확한 환산 아님)
+    s.setdefault("R", 1700)
+    s.setdefault("p", 0.0)
     s.setdefault("recent", [])        # 최근 성공 여부
     s.setdefault("last_engines", [])  # 최근 엔진 (순환 규칙)
     return s
@@ -170,10 +172,10 @@ def finish(sess: dict, board: chess.Board, reason: str) -> dict:
     s["recent"] = (s["recent"] + [success])[-6:]
     # 3번 연속 성공 → 강하게, 2번 연속 실패 → 약하게
     if s["recent"][-3:] == [True] * 3:
-        s["R"], s["p"] = min(2600, s["R"] + 100), min(0.98, round(s["p"] + 0.03, 2))
+        s["R"], s["p"] = min(2600, s["R"] + 100), min(0.98, round(s["p"] + 0.1, 2))
         s["recent"] = []
     elif s["recent"][-2:] == [False] * 2:
-        s["R"], s["p"] = max(1100, s["R"] - 100), max(0.5, round(s["p"] - 0.05, 2))
+        s["R"], s["p"] = max(1100, s["R"] - 100), max(0.0, round(s["p"] - 0.1, 2))
         s["recent"] = []
     save_state(s)
     rec = {"time": time.strftime("%Y-%m-%d %H:%M"), "fen": sess["fen"], "name": sess["name"], "goal": sess["goal"],
