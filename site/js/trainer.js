@@ -1,0 +1,292 @@
+// 한 라인 연습 루프 (trainer_plan.md 4-1)
+import { Chess } from '../vendor/chess.js';
+import { Chessground } from '../vendor/chessground.min.js';
+import { store } from './storage.js';
+import { recordMistake } from './srs.js';
+
+const COLOR = { w: 'white', b: 'black' };
+export const posKey = (fen) => fen.split(' ').slice(0, 4).join(' ');
+
+function destsOf(chess) {
+  const dests = new Map();
+  for (const m of chess.moves({ verbose: true })) {
+    if (!dests.has(m.from)) dests.set(m.from, []);
+    dests.get(m.from).push(m.to);
+  }
+  return dests;
+}
+
+// ── 소리 (외부 파일 없이 WebAudio로) ──
+let audio;
+function beep(kind) {
+  if (!store.settings.sound) return;
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    const tones = { move: [[660, 0.05]], wrong: [[200, 0.12], [150, 0.15]], done: [[523, 0.1], [659, 0.1], [784, 0.18]] }[kind];
+    let t = audio.currentTime;
+    for (const [f, d] of tones) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = kind === 'wrong' ? 'square' : 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g).connect(audio.destination);
+      o.start(t);
+      o.stop(t + d);
+      t += d * 0.9;
+    }
+  } catch { /* 소리는 실패해도 무시 */ }
+}
+
+/**
+ * el: { board, comment, log, progress, status, controls }
+ * 콜백: onFinish({ mistakes, perfect, line }), onShowDone()
+ */
+export class LineTrainer {
+  constructor(el, { onFinish, onShowDone } = {}) {
+    this.el = el;
+    this.onFinish = onFinish;
+    this.onShowDone = onShowDone;
+    this.cg = Chessground(el.board, {
+      coordinates: true,
+      animation: { enabled: true, duration: 200 },
+      premovable: { enabled: false },
+      drawable: { enabled: false },
+      highlight: { lastMove: true, check: true },
+      movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
+    });
+    this.timer = null;
+    this.token = 0; // 라인이 바뀌면 이전 타이머를 무효화
+  }
+
+  destroy() {
+    clearTimeout(this.timer);
+    this.token++;
+    this.cg.destroy();
+  }
+
+  /** mode: 'test' | 'show', startPly: 이 수까지는 바로 진행 */
+  load(line, { mode = 'test', startPly = 0 } = {}) {
+    clearTimeout(this.timer);
+    this.token++;
+    this.line = line;
+    this.mode = mode;
+    this.my = line.color;
+    this.chess = new Chess();
+    this.idx = 0;
+    this.mistakes = 0;
+    this.plyMistakes = 0;
+    this.finished = false;
+    this.el.log.innerHTML = '';
+    this.setComment('', '');
+    this.cg.set({
+      orientation: COLOR[this.my],
+      fen: this.chess.fen(),
+      lastMove: undefined,
+      check: false,
+      movable: { color: undefined, dests: new Map() },
+      drawable: { autoShapes: [] },
+      highlight: { custom: new Map() },
+    });
+    for (let i = 0; i < startPly && i < line.moves.length; i++) this.apply(line.moves[i], false);
+    this.sync();
+    if (mode === 'show') {
+      this.renderShowControls();
+      this.updateProgress();
+    } else {
+      this.renderTestControls();
+      this.step();
+    }
+  }
+
+  // ── 공통 ──
+  apply(m, show = true) {
+    this.chess.move(m.uci.length > 4 ? { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] } : { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4) });
+    this.idx++;
+    this.logMove(m);
+    if (show) this.setComment(m.num + m.san, m.comment);
+  }
+
+  sync(movable = false) {
+    const last = this.idx > 0 ? this.line.moves[this.idx - 1].uci : null;
+    const turn = COLOR[this.chess.turn()];
+    this.cg.set({
+      fen: this.chess.fen(),
+      turnColor: turn,
+      lastMove: last ? [last.slice(0, 2), last.slice(2, 4)] : undefined,
+      check: this.chess.inCheck() ? turn : false,
+      movable: movable ? { color: turn, dests: destsOf(this.chess) } : { color: undefined, dests: new Map() },
+    });
+    this.updateProgress();
+  }
+
+  setComment(head, text) {
+    this.el.comment.querySelector('.c-head').textContent = head;
+    this.el.comment.querySelector('.c-body').textContent = text || (head ? '—' : '');
+    this.el.comment.classList.remove('final');
+  }
+
+  logMove(m) {
+    const li = document.createElement('li');
+    li.className = m.mine ? 'mine' : 'theirs';
+    li.innerHTML = `<b></b> <span></span>`;
+    li.querySelector('b').textContent = m.num + m.san;
+    li.querySelector('span').textContent = m.comment || '';
+    this.el.log.appendChild(li);
+    this.el.log.scrollTop = this.el.log.scrollHeight; // 페이지 전체는 스크롤하지 않는다
+  }
+
+  updateProgress() {
+    const mine = this.line.moves.filter((m) => m.mine).length;
+    const done = this.line.moves.slice(0, this.idx).filter((m) => m.mine).length;
+    this.el.progress.textContent = `${done} / ${mine}수`;
+    this.el.progress.style.setProperty('--p', mine ? done / mine : 0);
+  }
+
+  status(text, kind = '') {
+    this.el.status.textContent = text;
+    this.el.status.className = 'status ' + kind;
+  }
+
+  // ── 학습(보여주기) 모드 ──
+  renderShowControls() {
+    const c = this.el.controls;
+    c.innerHTML = `
+      <button class="btn" data-a="prev" aria-label="이전 수">←</button>
+      <button class="btn primary" data-a="next" aria-label="다음 수">다음 수 →</button>`;
+    c.onclick = (e) => {
+      const a = e.target.closest('button')?.dataset.a;
+      if (a === 'next') this.showNext();
+      if (a === 'prev') this.showPrev();
+    };
+    this.status('수와 주석을 읽으며 넘겨 보세요. 끝까지 보면 바로 테스트합니다.');
+    this.updateShowButtons();
+  }
+
+  showNext() {
+    if (this.idx >= this.line.moves.length) return this.onShowDone?.();
+    this.apply(this.line.moves[this.idx]);
+    beep('move');
+    this.sync();
+    if (this.idx === this.line.moves.length) this.showFinal();
+    this.updateShowButtons();
+  }
+
+  showPrev() {
+    if (this.idx === 0) return;
+    const target = this.idx - 1;
+    this.chess = new Chess();
+    this.idx = 0;
+    this.el.log.innerHTML = '';
+    for (let i = 0; i < target; i++) this.apply(this.line.moves[i], false);
+    const m = this.line.moves[target - 1];
+    m ? this.setComment(m.num + m.san, m.comment) : this.setComment('', '');
+    this.sync();
+    this.updateShowButtons();
+  }
+
+  updateShowButtons() {
+    const c = this.el.controls, end = this.idx >= this.line.moves.length;
+    c.querySelector('[data-a=prev]').disabled = this.idx === 0;
+    const next = c.querySelector('[data-a=next]');
+    next.textContent = end ? '테스트 시작 →' : '다음 수 →';
+  }
+
+  // ── 테스트 모드 ──
+  renderTestControls() {
+    const c = this.el.controls;
+    c.innerHTML = `<button class="btn" data-a="hint">모르겠음 (정답 보기)</button>`;
+    c.onclick = (e) => {
+      if (e.target.closest('button')?.dataset.a === 'hint') this.giveUp();
+    };
+  }
+
+  step() {
+    if (this.idx >= this.line.moves.length) return this.finish();
+    const m = this.line.moves[this.idx];
+    const myTurn = this.chess.turn() === this.my;
+    if (myTurn) {
+      this.plyMistakes = 0;
+      this.sync(true);
+      this.status('당신 차례입니다.', 'ask');
+      return;
+    }
+    this.sync(false);
+    this.status('상대가 둡니다…');
+    const tok = this.token;
+    this.timer = setTimeout(() => {
+      if (tok !== this.token) return;
+      this.apply(m);
+      beep('move');
+      this.step();
+    }, store.settings.delay);
+  }
+
+  userMove(orig, dest) {
+    if (this.mode !== 'test' || this.finished) return;
+    const m = this.line.moves[this.idx];
+    if (!m) return;
+    const want = m.uci;
+    if (orig === want.slice(0, 2) && dest === want.slice(2, 4)) {
+      this.cg.setAutoShapes([]);
+      this.cg.set({ highlight: { custom: new Map() } });
+      this.apply(m);
+      beep('move');
+      this.status(this.plyMistakes ? '맞았습니다. (오답 있었음)' : '정답!', 'ok');
+      this.step();
+      return;
+    }
+    // 오답: 기록하고 되돌린다
+    this.mistakes++;
+    this.plyMistakes++;
+    recordMistake(posKey(this.chess.fen()), this.line._id, this.idx, m.san);
+    beep('wrong');
+    this.cg.set({ highlight: { custom: new Map([[dest, 'wrong']]) } });
+    const wrap = this.el.board;
+    wrap.classList.remove('shake');
+    void wrap.offsetWidth;
+    wrap.classList.add('shake');
+    const tok = this.token;
+    setTimeout(() => {
+      if (tok !== this.token) return;
+      this.sync(true);
+      this.cg.set({ highlight: { custom: new Map() } });
+      if (this.plyMistakes >= 2) this.showArrow(m);
+    }, 350);
+    this.status(this.plyMistakes >= 2 ? '정답을 화살표로 보여줍니다. 직접 두세요.' : '틀렸습니다. 다시 생각해 보세요: 이 포지션의 계획은?', 'bad');
+  }
+
+  showArrow(m) {
+    this.cg.setAutoShapes([{ orig: m.uci.slice(0, 2), dest: m.uci.slice(2, 4), brush: 'green' }]);
+  }
+
+  giveUp() {
+    if (this.finished || this.chess.turn() !== this.my) return;
+    const m = this.line.moves[this.idx];
+    if (this.plyMistakes < 2) {
+      this.mistakes++;
+      this.plyMistakes = 2;
+      recordMistake(posKey(this.chess.fen()), this.line._id, this.idx, m.san);
+    }
+    this.showArrow(m);
+    this.status('정답을 화살표로 보여줍니다. 직접 두세요.', 'bad');
+  }
+
+  finish() {
+    this.finished = true;
+    this.sync(false);
+    this.showFinal();
+    const perfect = this.mistakes === 0;
+    beep('done');
+    this.status(perfect ? '완벽! 라인을 끝냈습니다.' : `라인 끝. 오답 ${this.mistakes}개.`, perfect ? 'ok' : 'bad');
+    this.el.controls.innerHTML = '';
+    this.onFinish?.({ mistakes: this.mistakes, perfect, line: this.line });
+  }
+
+  showFinal() {
+    const last = this.line.moves[this.line.moves.length - 1];
+    this.el.comment.querySelector('.c-head').textContent = '이 구조의 계획';
+    this.el.comment.querySelector('.c-body').textContent = last.comment || '—';
+    this.el.comment.classList.add('final');
+  }
+}

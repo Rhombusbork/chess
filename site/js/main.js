@@ -1,0 +1,320 @@
+// 화면 전환, 대시보드, 코스 탐색, 드릴, 설정
+import { store, setSetting, exportJSON, importJSON, resetAll } from './storage.js';
+import * as srs from './srs.js';
+import { LineTrainer } from './trainer.js';
+
+const app = document.getElementById('app');
+let DATA = null;          // lines.json
+let trainer = null;       // 현재 연습 화면의 LineTrainer
+let session = null;       // 진행 중인 세션
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const allIds = () => DATA.courses.flatMap((c) => c.chapters.flatMap((ch) => ch.lines));
+const courseOf = (id) => DATA.courses.find((c) => c.id === id);
+const chapterOf = (id) => DATA.courses.flatMap((c) => c.chapters).find((ch) => ch.id === id);
+const badge = (l) => `<span class="badge s-${esc(l.structure)}">구조 ${esc(l.structure)}</span>${l.memorize ? '<span class="badge warn" title="암기 필요">⚠️</span>' : ''}`;
+
+function stageText(id) {
+  const r = srs.rec(id);
+  if (!r) return '<span class="muted">새 라인</span>';
+  return `${r.stage}단계 · ${srs.isDue(id) ? '<b class="due">복습 필요</b>' : srs.relTime(r.due)}`;
+}
+
+// ── 라우팅 ──
+function route() {
+  if (trainer) { trainer.destroy(); trainer = null; }
+  const [, page, arg] = (location.hash || '#/').split('/');
+  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `#/${page || ''}`));
+  if (page === 'practice' && session) return renderPractice();
+  session = null;
+  if (page === 'browse') return renderBrowse(arg && decodeURIComponent(arg));
+  if (page === 'line' && DATA.lines[arg]) return startSession('view', [arg]);
+  if (page === 'drill') return renderDrill();
+  if (page === 'settings') return renderSettings();
+  renderDashboard();
+}
+
+// ── 대시보드 ──
+function renderDashboard() {
+  const ids = allIds();
+  const now = Date.now();
+  const due = ids.filter((id) => srs.isDue(id, now)).sort((a, b) => srs.rec(a).due - srs.rec(b).due);
+  const fresh = ids.filter(srs.isNew);
+  const quota = srs.newQuota();
+  const learnN = Math.min(quota, fresh.length);
+  const nextDue = ids.map(srs.rec).filter((r) => r && r.due > now).sort((a, b) => a.due - b.due)[0];
+  const top = srs.topMistakes(DATA.lines);
+
+  app.innerHTML = `
+    <section class="cards">
+      <div class="card big">
+        <div class="num">${due.length}</div><div>오늘 복습할 라인</div>
+        <button class="btn primary" data-a="review" ${due.length ? '' : 'disabled'}>복습 시작</button>
+        ${!due.length && nextDue ? `<p class="muted small">다음 복습: ${srs.relTime(nextDue.due)}</p>` : ''}
+      </div>
+      <div class="card big">
+        <div class="num">${learnN}</div><div>새로 배울 라인</div>
+        <button class="btn" data-a="learn" ${learnN ? '' : 'disabled'}>학습 시작</button>
+        <p class="muted small">남은 새 라인 ${fresh.length}개 · 오늘 한도 ${store.settings.newPerDay - quota}/${store.settings.newPerDay}</p>
+      </div>
+    </section>
+    <h2>코스별 진행</h2>
+    <section class="courses">${DATA.courses.map(courseProgress).join('')}</section>
+    <h2>자주 틀리는 포지션</h2>
+    ${top.length ? `<ol class="mistakes">${top.map((m) => {
+      const l = DATA.lines[m.lineId], mv = l.moves[m.ply];
+      return `<li><div><b>${esc(l.name)}</b><br><span class="muted small">${esc((mv?.num || '').replace(/\.+$/, ''))}수째 · 오답 ${m.count}회</span></div>
+        <button class="btn small" data-a="mistake" data-key="${esc(m.key)}">여기부터 연습</button></li>`;
+    }).join('')}</ol>` : '<p class="muted">아직 없습니다.</p>'}
+    <p class="muted small foot">데이터 빌드: ${esc(DATA.generated)} · 라인 ${ids.length}개</p>`;
+
+  app.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.a === 'review') startSession('review', due);
+    if (b.dataset.a === 'learn') startSession('learn', fresh.slice(0, learnN));
+    if (b.dataset.a === 'mistake') {
+      const m = store.mistakes[b.dataset.key];
+      startSession('mistake', [m.lineId], { startPly: m.ply, key: b.dataset.key });
+    }
+  };
+}
+
+function courseProgress(c) {
+  const ids = c.chapters.flatMap((ch) => ch.lines);
+  const buckets = new Array(srs.MAX_STAGE + 1).fill(0); // 0 = 새 라인
+  ids.forEach((id) => buckets[srs.rec(id)?.stage || 0]++);
+  const seg = buckets.map((n, i) => n ? `<i class="st${i}" style="flex:${n}" title="${i ? `${i}단계 (${srs.STAGE_LABELS[i - 1]})` : '새 라인'}: ${n}"></i>` : '').join('');
+  const learned = ids.length - buckets[0];
+  return `<a class="course" href="#/browse/${encodeURIComponent(c.id)}">
+    <div class="row"><b>${esc(c.name)}</b><span class="muted small">${c.color === 'w' ? '백' : '흑'} · ${learned}/${ids.length} 라인</span></div>
+    <div class="stagebar">${seg}</div></a>`;
+}
+
+// ── 코스 탐색 ──
+function renderBrowse(courseId) {
+  const courses = courseId ? DATA.courses.filter((c) => c.id === courseId) : DATA.courses;
+  app.innerHTML = `
+    ${courseId ? '<a href="#/browse" class="small">← 전체 코스</a>' : ''}
+    ${courses.map((c) => `
+      <h2>${esc(c.name)} <span class="muted small">(${c.color === 'w' ? '백' : '흑'})</span></h2>
+      ${c.chapters.map((ch) => `
+        <details class="chapter" open>
+          <summary><b>${esc(ch.name)}</b> <span class="muted small">${ch.lines.length}라인</span>
+            <button class="btn small" data-a="drill-ch" data-ch="${esc(ch.id)}">챕터 드릴</button></summary>
+          <ul class="lines">${ch.lines.map((id) => {
+            const l = DATA.lines[id];
+            return `<li><a href="#/line/${id}">${esc(l.name)}</a> ${badge(l)}<span class="small st">${stageText(id)}</span></li>`;
+          }).join('')}</ul>
+        </details>`).join('')}`).join('')}`;
+  app.onclick = (e) => {
+    const b = e.target.closest('button[data-a=drill-ch]');
+    if (!b) return;
+    e.preventDefault();
+    startSession('drill', shuffle([...chapterOf(b.dataset.ch).lines]));
+  };
+}
+
+// ── 드릴 ──
+function renderDrill() {
+  const opts = (arr) => arr.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  app.innerHTML = `
+    <h2>드릴</h2>
+    <p class="muted">일정과 상관없이 무작위로 연습합니다. 결과는 복습 일정(SRS)에 반영하지 않습니다.</p>
+    <form class="form" id="drill">
+      <label>코스 <select name="course"><option value="">전체</option>${opts(DATA.courses.map((c) => [c.id, c.name]))}</select></label>
+      <label>챕터 <select name="chapter"><option value="">전체</option></select></label>
+      <label>구조 <select name="structure"><option value="">전체</option>${opts([['A', 'A: KIA e5 쐐기'], ['B', 'B: 프렌치 어드밴스'], ['C', 'C: KID 닫힌 중앙'], ['기타', '기타']])}</select></label>
+      <label><input type="checkbox" name="memo"> ⚠️ 암기 필요 라인만</label>
+      <label>라인 수 <input type="number" name="n" min="1" max="100" value="10"></label>
+      <p class="muted small" id="drill-count"></p>
+      <button class="btn primary">드릴 시작</button>
+    </form>`;
+  const f = app.querySelector('#drill');
+  const pick = () => {
+    const v = Object.fromEntries(new FormData(f));
+    return allIds().filter((id) => {
+      const l = DATA.lines[id];
+      return (!v.course || l.course === v.course) && (!v.chapter || l.chapter === v.chapter)
+        && (!v.structure || l.structure === v.structure) && (!v.memo || l.memorize);
+    });
+  };
+  const refresh = () => {
+    const c = courseOf(f.course.value);
+    const keep = f.chapter.value;
+    f.chapter.innerHTML = '<option value="">전체</option>' + (c ? opts(c.chapters.map((ch) => [ch.id, ch.name])) : '');
+    if (c?.chapters.some((ch) => ch.id === keep)) f.chapter.value = keep;
+    app.querySelector('#drill-count').textContent = `조건에 맞는 라인 ${pick().length}개`;
+  };
+  f.onchange = refresh;
+  refresh();
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const ids = shuffle(pick()).slice(0, Math.max(1, +f.n.value || 10));
+    if (ids.length) startSession('drill', ids);
+  };
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ── 설정 ──
+function renderSettings() {
+  const s = store.settings;
+  app.innerHTML = `
+    <h2>설정</h2>
+    <form class="form" id="settings">
+      <label>하루 새 라인 수 <input type="number" name="newPerDay" min="0" max="100" value="${s.newPerDay}"></label>
+      <label>상대 수 자동 진행 지연 (ms) <input type="number" name="delay" min="0" max="3000" step="100" value="${s.delay}"></label>
+      <label><input type="checkbox" name="sound" ${s.sound ? 'checked' : ''}> 소리</label>
+    </form>
+    <h2>데이터</h2>
+    <p class="muted small">진행 기록은 이 브라우저(localStorage)에만 저장됩니다. 다른 기기로 옮기려면 내보내기 → 가져오기를 쓰세요.</p>
+    <div class="row gap">
+      <button class="btn" data-a="export">내보내기</button>
+      <label class="btn">가져오기<input type="file" accept="application/json,.json" hidden></label>
+      <button class="btn danger" data-a="reset">초기화</button>
+    </div>
+    <p id="msg" class="small"></p>`;
+  const f = app.querySelector('#settings');
+  const msg = app.querySelector('#msg');
+  f.onchange = (e) => {
+    const t = e.target;
+    setSetting(t.name, t.type === 'checkbox' ? t.checked : Math.max(0, +t.value || 0));
+    msg.textContent = '저장했습니다.';
+  };
+  app.querySelector('input[type=file]').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!confirm('지금 기록을 파일 내용으로 덮어씁니다. 계속할까요?')) return;
+    try { await importJSON(file); msg.textContent = '가져왔습니다.'; renderSettings(); }
+    catch (err) { msg.textContent = '가져오기 실패: ' + err.message; }
+  };
+  app.onclick = (e) => {
+    const a = e.target.closest('button')?.dataset.a;
+    if (a === 'export') exportJSON();
+    if (a === 'reset' && confirm('모든 진행 기록을 지웁니다. 되돌릴 수 없습니다. 먼저 내보내기를 권장합니다. 계속할까요?')) {
+      resetAll(); renderSettings(); app.querySelector('#msg').textContent = '초기화했습니다.';
+    }
+  };
+}
+
+// ── 연습 세션 ──
+// kind: review | learn | drill | mistake | view
+const KIND_TITLE = { review: '복습', learn: '학습', drill: '드릴', mistake: '오답 포지션 연습', view: '라인 보기' };
+
+function startSession(kind, ids, extra = {}) {
+  if (!ids.length) return;
+  session = { kind, ids, i: 0, results: [], ...extra };
+  if (location.hash !== '#/practice') location.hash = '#/practice';
+  else route();
+}
+
+function renderPractice() {
+  app.onclick = null;
+  app.innerHTML = `
+    <div class="practice">
+      <div class="board-col">
+        <div class="session-bar"><b>${KIND_TITLE[session.kind]}</b><span id="sess-n" class="muted small"></span>
+          <a href="#/" class="small">그만하기</a></div>
+        <div class="board-wrap"><div id="board" class="cg-wrap"></div></div>
+        <div id="status" class="status"></div>
+        <div id="controls" class="controls"></div>
+      </div>
+      <aside class="panel">
+        <div class="line-head"><div id="line-name"></div><div id="badges"></div>
+          <div class="progress" id="progress"></div></div>
+        <div id="comment" class="comment"><div class="c-head"></div><div class="c-body"></div></div>
+        <ol id="log" class="log"></ol>
+        <div id="result"></div>
+      </aside>
+    </div>`;
+  const $ = (id) => app.querySelector('#' + id);
+  trainer = new LineTrainer(
+    { board: $('board'), comment: $('comment'), log: $('log'), progress: $('progress'), status: $('status'), controls: $('controls') },
+    { onFinish: lineFinished, onShowDone: () => runLine('test') },
+  );
+  runLine();
+}
+
+function currentLine() {
+  const id = session.ids[session.i];
+  return { ...DATA.lines[id], _id: id };
+}
+
+function runLine(forceMode) {
+  const line = currentLine();
+  app.querySelector('#sess-n').textContent = session.ids.length > 1 ? `${session.i + 1} / ${session.ids.length}` : '';
+  app.querySelector('#line-name').textContent = line.name;
+  app.querySelector('#badges').innerHTML = badge(line) + ` <span class="small muted">${line.color === 'w' ? '백' : '흑'}으로</span>`;
+  app.querySelector('#result').innerHTML = '';
+  const showFirst = session.kind === 'learn' || session.kind === 'view';
+  const mode = forceMode || (showFirst ? 'show' : 'test');
+  trainer.load(line, { mode, startPly: session.kind === 'mistake' ? session.startPly : 0 });
+}
+
+function lineFinished({ mistakes, perfect, line }) {
+  const id = line._id;
+  const kind = session.retry ? (session.kind === 'mistake' ? 'mistake' : 'drill') : session.kind;
+  let note = '';
+  if (kind === 'review') {
+    srs.grade(id, perfect);
+    const r = srs.rec(id);
+    note = perfect ? `${r.stage}단계로 올라감 · 다음 복습 ${srs.relTime(r.due)}` : `1단계로 내려감 · 다음 복습 ${srs.relTime(r.due)}`;
+  } else if (kind === 'learn' || (kind === 'view' && srs.isNew(id))) {
+    srs.introduce(id);
+    note = `복습 일정에 추가됨 · 첫 복습 ${srs.relTime(srs.rec(id).due)}`;
+  } else if (kind === 'mistake' && perfect) {
+    const m = store.mistakes[session.key];
+    if (m && --m.count <= 0) srs.clearMistake(session.key);
+    note = '이 포지션의 오답 횟수를 하나 줄였습니다.';
+  } else {
+    note = '드릴 결과는 복습 일정에 반영하지 않습니다.';
+  }
+  session.results.push({ id, mistakes });
+  const last = session.i >= session.ids.length - 1;
+  const res = app.querySelector('#result');
+  res.innerHTML = `
+    <div class="result ${perfect ? 'ok' : 'bad'}">
+      <b>${perfect ? '완벽' : `오답 ${mistakes}개`}</b>
+      <p class="small">${esc(note)}</p>
+      <div class="row gap">
+        <button class="btn" data-a="retry">다시 (드릴)</button>
+        ${last ? '<button class="btn primary" data-a="done">끝내기</button>' : '<button class="btn primary" data-a="next">다음 라인 →</button>'}
+      </div>
+    </div>`;
+  if (last) res.insertAdjacentHTML('beforeend', summary());
+  if (matchMedia('(max-width: 859px)').matches) res.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  res.onclick = (e) => {
+    const a = e.target.closest('button')?.dataset.a;
+    if (a === 'next') { session.i++; session.retry = false; runLine(); }
+    if (a === 'retry') { session.retry = true; runLine('test'); }
+    if (a === 'done') location.hash = '#/';
+  };
+}
+
+function summary() {
+  if (session.results.length < 2) return '';
+  const perfect = session.results.filter((r) => !r.mistakes).length;
+  return `<p class="small muted">세션 결과: ${session.results.length}라인 중 완벽 ${perfect}개</p>`;
+}
+
+// ── 시작 ──
+async function init() {
+  try {
+    const res = await fetch('data/lines.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    DATA = await res.json();
+  } catch (e) {
+    app.innerHTML = `<p class="bad">data/lines.json을 읽지 못했습니다 (${esc(e.message)}). <code>python3 scripts/build_data.py</code>를 먼저 실행하세요.</p>`;
+    return;
+  }
+  addEventListener('hashchange', route);
+  route();
+}
+init();

@@ -1,0 +1,7 @@
+[Event "모순 A"]
+[Structure "A"]
+1. Nf3 { a } d5 2. g3 { b } *
+
+[Event "모순 B: 같은 포지션에서 다른 수"]
+[Structure "A"]
+1. Nf3 { a } d5 2. d4 { c } *
