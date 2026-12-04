@@ -46,6 +46,7 @@ function renderDashboard() {
   const top = srs.topMistakes(DATA.lines);
 
   app.innerHTML = `
+    ${srs.recording() ? '' : `<p class="banner">기록 안 함 모드입니다. 학습·복습을 해도 복습 일정과 오답 기록이 바뀌지 않습니다. 저장하려면 오른쪽 위에서 <b>기록 켜기</b>를 누르세요.</p>`}
     <section class="cards">
       <div class="card big">
         <div class="num">${due.length}</div><div>오늘 복습할 라인</div>
@@ -173,6 +174,7 @@ function renderSettings() {
       <label>상대 수 자동 진행 지연 (ms) <input type="number" name="delay" min="0" max="3000" step="100" value="${s.delay}"></label>
       <label><input type="checkbox" name="sound" ${s.sound ? 'checked' : ''}> 소리</label>
       <label><input type="checkbox" name="tryFirst" ${s.tryFirst ? 'checked' : ''}> 새 라인 학습 때 수부터 둬 보기 (보여주기 건너뛰기)</label>
+      <label><input type="checkbox" name="record" ${s.record ? 'checked' : ''}> 기록 모드 (복습 일정과 오답을 저장). 끄면 연습만 하고 아무것도 저장하지 않는다.</label>
     </form>
     <h2>데이터</h2>
     <p class="muted small">진행 기록은 이 브라우저(localStorage)에만 저장됩니다. 다른 기기로 옮기려면 내보내기 → 가져오기를 쓰세요.</p>
@@ -187,6 +189,7 @@ function renderSettings() {
   f.onchange = (e) => {
     const t = e.target;
     setSetting(t.name, t.type === 'checkbox' ? t.checked : Math.max(0, +t.value || 0));
+    renderRecordToggle();
     msg.textContent = '저장했습니다.';
   };
   app.querySelector('input[type=file]').onchange = async (e) => {
@@ -263,7 +266,9 @@ function lineFinished({ mistakes, perfect, line }) {
   const id = line._id;
   const kind = session.retry ? (session.kind === 'mistake' ? 'mistake' : 'drill') : session.kind;
   let note = '';
-  if (kind === 'review') {
+  if (!srs.recording()) {
+    note = '기록 안 함 모드: 결과를 저장하지 않았습니다.';
+  } else if (kind === 'review') {
     srs.grade(id, perfect);
     const r = srs.rec(id);
     note = perfect ? `${r.stage}단계로 올라감 · 다음 복습 ${srs.relTime(r.due)}` : `1단계로 내려감 · 다음 복습 ${srs.relTime(r.due)}`;
@@ -307,6 +312,16 @@ function summary() {
   return `<p class="small muted">세션 결과: ${session.results.length}라인 중 완벽 ${perfect}개</p>`;
 }
 
+// ── 기록 모드 토글 (머리글) ──
+function renderRecordToggle() {
+  const b = document.getElementById('rec-toggle');
+  const on = srs.recording();
+  b.classList.toggle('on', on);
+  b.textContent = on ? '● 기록 중' : '○ 기록 안 함';
+  b.title = on ? '눌러서 기록 끄기: 연습만 하고 저장하지 않음' : '눌러서 기록 켜기: 복습 일정과 오답을 저장';
+  b.setAttribute('aria-pressed', on);
+}
+
 // ── 키보드: → / Space = 다음 수 또는 다음 라인, ← = 이전 수 ──
 function onKey(e) {
   if (!trainer || !session || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -333,6 +348,12 @@ async function init() {
     return;
   }
   addEventListener('hashchange', route);
+  document.getElementById('rec-toggle').onclick = () => {
+    setSetting('record', !store.settings.record);
+    renderRecordToggle();
+    if (!session) route(); // 연습 중이 아니면 화면을 다시 그린다(배너, 설정 체크박스)
+  };
+  renderRecordToggle();
   addEventListener('keydown', onKey);
   route();
 }

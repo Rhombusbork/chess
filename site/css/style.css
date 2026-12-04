@@ -119,3 +119,11 @@ coords { font-size: 10px; }
 .result { padding: .8rem; border-radius: 8px; border: 1px solid var(--line); }
 .result.ok { border-color: var(--ok); } .result.bad { border-color: var(--bad); }
 .result p { margin: .3rem 0 .6rem; }
+
+/* 기록 모드 토글 */
+.rec-toggle {
+  margin-left: auto; font: inherit; font-size: .82rem; padding: .3rem .7rem; border-radius: 99px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--muted); white-space: nowrap;
+}
+.rec-toggle.on { border-color: var(--ok); color: var(--ok); font-weight: 600; }
+.banner { background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius); padding: .6rem .9rem; color: var(--muted); font-size: .9rem; }

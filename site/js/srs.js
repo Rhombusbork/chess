@@ -8,6 +8,8 @@ export const MAX_STAGE = INTERVALS.length;
 export const STAGE_LABELS = ['4시간', '1일', '3일', '1주', '2주', '1개월', '3개월'];
 
 export const rec = (id) => store.lines[id];
+/** 기록 모드인가. 꺼져 있으면 아래 저장 함수들은 아무것도 바꾸지 않는다. */
+export const recording = () => !!store.settings.record;
 export const isNew = (id) => !store.lines[id];
 export const isDue = (id, now = Date.now()) => !!store.lines[id] && store.lines[id].due <= now;
 
@@ -28,6 +30,7 @@ export function newQuota() {
 
 // 새 라인을 학습하고 테스트까지 마쳤을 때: 결과와 상관없이 1단계(4시간)
 export function introduce(id) {
+  if (!recording()) return;
   const now = Date.now();
   store.lines[id] = { stage: 1, due: now + INTERVALS[0], introduced: now, reviews: 0, lapses: 0, last: now };
   save();
@@ -35,6 +38,7 @@ export function introduce(id) {
 
 // 복습 결과 반영: 완벽 → 다음 단계, 하나라도 틀림 → 1단계
 export function grade(id, perfect) {
+  if (!recording()) return;
   const now = Date.now();
   const r = store.lines[id];
   if (!r) return introduce(id);
@@ -47,6 +51,7 @@ export function grade(id, perfect) {
 }
 
 export function recordMistake(posKey, lineId, ply, expectedSan) {
+  if (!recording()) return;
   const m = store.mistakes[posKey] || { count: 0 };
   m.count++;
   m.lineId = lineId;
@@ -66,6 +71,7 @@ export function topMistakes(lines, n = 10) {
 }
 
 export function clearMistake(posKey) {
+  if (!recording()) return;
   delete store.mistakes[posKey];
   save();
 }
