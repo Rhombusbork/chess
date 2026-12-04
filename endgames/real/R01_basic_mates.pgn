@@ -1,0 +1,10 @@
+[Event "T1-R1: 실전 KBNP-KRP — 비기기"]
+[Module "T1"]
+[Goal "draw"]
+[Topic "실전 (KBNP-KRP)"]
+[Source "Lichess 실제 대국 https://lichess.org/otEWC28f (레이팅 1800~2200) · 시간패"]
+[SetUp "1"]
+[FEN "6R1/8/P7/5p2/1K2b3/5kn1/8/8 w - - 0 66"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *

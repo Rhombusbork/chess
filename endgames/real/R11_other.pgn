@@ -1,0 +1,69 @@
+[Event "T11-R1: 실전 KQPP-KQP — 비기기"]
+[Module "T11"]
+[Goal "draw"]
+[Side "b"]
+[Topic "실전 (KQPP-KQP)"]
+[Source "Lichess 실제 대국 https://lichess.org/game/KurNEtIu (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/8/8/4Q3/3p2k1/3P4/1KP5/7q b - - 0 50"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T11-R2: 실전 KQPP-KQP — 비기기"]
+[Module "T11"]
+[Goal "draw"]
+[Side "b"]
+[Topic "실전 (KQPP-KQP)"]
+[Source "Lichess 실제 대국 https://lichess.org/game/Lba8e9FC (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/6pk/2q5/7Q/8/6P1/5P1K/8 b - - 0 46"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T11-R3: 실전 KRP-KBPP — 이기기"]
+[Module "T11"]
+[Goal "win"]
+[Side "b"]
+[Topic "실전 (KRP-KBPP)"]
+[Source "Lichess 실제 대국 https://lichess.org/game/FBqEis20 (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/6k1/3r4/2pB4/2P5/8/6KP/8 w - - 0 52"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 이기지 못했다. 테이블베이스 기준으로는 이기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T11-R4: 실전 KRNP-KRB — 비기기"]
+[Module "T11"]
+[Goal "draw"]
+[Side "b"]
+[Topic "실전 (KRNP-KRB)"]
+[Source "Lichess 실제 대국 https://lichess.org/game/IIFxzX7a (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/8/5R2/8/1k1N2PK/7r/6b1/8 w - - 0 58"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T11-R5: 실전 KRP-KBPP — 비기기"]
+[Module "T11"]
+[Goal "draw"]
+[Topic "실전 (KRP-KBPP)"]
+[Source "Lichess 실제 대국 https://lichess.org/game/kI6eUMah (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "R7/8/1p6/p3k3/3b2K1/P7/8/8 w - - 0 51"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
+
+[Event "T11-R6: 실전 KRNP-KRP — 비기기"]
+[Module "T11"]
+[Goal "draw"]
+[Topic "실전 (KRNP-KRP)"]
+[Source "Lichess 실제 대국 https://lichess.org/game/4zNZM47U (레이팅 1800~2200)"]
+[SetUp "1"]
+[FEN "8/PR6/8/8/2kn2p1/8/5K2/r7 w - - 0 60"]
+[Result "*"]
+
+{ 실제 대국에서 이 쪽은 지켜야 할 무승부를 졌다. 테이블베이스 기준으로는 비기는 포지션이다. 정답표 상대로 끝까지 둬 보고, 틀린 지점을 이론 모듈과 연결해 본다. } *
