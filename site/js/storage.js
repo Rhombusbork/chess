@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS = {
   newPerDay: 5,     // 하루 새 라인 수
   delay: 400,       // 상대 수 자동 진행 지연 (ms)
   sound: true,
+  tryFirst: false,  // 새 라인을 볼 때 보여주기 없이 수부터 둬 보기
 };
 
 function empty() {

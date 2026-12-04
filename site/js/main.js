@@ -172,6 +172,7 @@ function renderSettings() {
       <label>하루 새 라인 수 <input type="number" name="newPerDay" min="0" max="100" value="${s.newPerDay}"></label>
       <label>상대 수 자동 진행 지연 (ms) <input type="number" name="delay" min="0" max="3000" step="100" value="${s.delay}"></label>
       <label><input type="checkbox" name="sound" ${s.sound ? 'checked' : ''}> 소리</label>
+      <label><input type="checkbox" name="tryFirst" ${s.tryFirst ? 'checked' : ''}> 새 라인 학습 때 수부터 둬 보기 (보여주기 건너뛰기)</label>
     </form>
     <h2>데이터</h2>
     <p class="muted small">진행 기록은 이 브라우저(localStorage)에만 저장됩니다. 다른 기기로 옮기려면 내보내기 → 가져오기를 쓰세요.</p>
@@ -253,7 +254,7 @@ function runLine(forceMode) {
   app.querySelector('#line-name').textContent = line.name;
   app.querySelector('#badges').innerHTML = badge(line) + ` <span class="small muted">${line.color === 'w' ? '백' : '흑'}으로</span>`;
   app.querySelector('#result').innerHTML = '';
-  const showFirst = session.kind === 'learn' || session.kind === 'view';
+  const showFirst = (session.kind === 'learn' && !store.settings.tryFirst) || session.kind === 'view';
   const mode = forceMode || (showFirst ? 'show' : 'test');
   trainer.load(line, { mode, startPly: session.kind === 'mistake' ? session.startPly : 0 });
 }
@@ -285,13 +286,15 @@ function lineFinished({ mistakes, perfect, line }) {
       <p class="small">${esc(note)}</p>
       <div class="row gap">
         <button class="btn" data-a="retry">다시 (드릴)</button>
-        ${last ? '<button class="btn primary" data-a="done">끝내기</button>' : '<button class="btn primary" data-a="next">다음 라인 →</button>'}
+        ${last ? '<button class="btn primary" data-a="done" title="→ / Space">끝내기</button>' : '<button class="btn primary" data-a="next" title="→ / Space">다음 라인 →</button>'}
       </div>
     </div>`;
   if (last) res.insertAdjacentHTML('beforeend', summary());
   if (matchMedia('(max-width: 859px)').matches) res.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   res.onclick = (e) => {
-    const a = e.target.closest('button')?.dataset.a;
+    const b = e.target.closest('button');
+    b?.blur();
+    const a = b?.dataset.a;
     if (a === 'next') { session.i++; session.retry = false; runLine(); }
     if (a === 'retry') { session.retry = true; runLine('test'); }
     if (a === 'done') location.hash = '#/';
@@ -302,6 +305,21 @@ function summary() {
   if (session.results.length < 2) return '';
   const perfect = session.results.filter((r) => !r.mistakes).length;
   return `<p class="small muted">세션 결과: ${session.results.length}라인 중 완벽 ${perfect}개</p>`;
+}
+
+// ── 키보드: → / Space = 다음 수 또는 다음 라인, ← = 이전 수 ──
+function onKey(e) {
+  if (!trainer || !session || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest?.('input, select, textarea')) return;
+  const k = e.key;
+  if (!['ArrowRight', 'ArrowLeft', ' '].includes(k)) return;
+  let handled = trainer.key(k);
+  if (!handled && k !== 'ArrowLeft') {
+    const btn = app.querySelector('.result [data-a=next], .result [data-a=done]');
+    if (btn) { btn.click(); handled = true; }
+  }
+  if (handled) e.preventDefault();
+  else if (k === ' ') e.preventDefault(); // 연습 화면에서 스페이스로 페이지가 내려가지 않게
 }
 
 // ── 시작 ──
@@ -315,6 +333,7 @@ async function init() {
     return;
   }
   addEventListener('hashchange', route);
+  addEventListener('keydown', onKey);
   route();
 }
 init();

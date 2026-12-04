@@ -152,15 +152,27 @@ export class LineTrainer {
   renderShowControls() {
     const c = this.el.controls;
     c.innerHTML = `
-      <button class="btn" data-a="prev" aria-label="이전 수">←</button>
-      <button class="btn primary" data-a="next" aria-label="다음 수">다음 수 →</button>`;
+      <button class="btn" data-a="prev" aria-label="이전 수" title="이전 수 (←)">←</button>
+      <button class="btn primary" data-a="next" aria-label="다음 수" title="다음 수 (→ / Space)">다음 수 →</button>
+      <button class="btn" data-a="try" title="보지 않고 바로 수를 둬 본다">바로 둬 보기</button>`;
     c.onclick = (e) => {
-      const a = e.target.closest('button')?.dataset.a;
+      const b = e.target.closest('button');
+      b?.blur(); // 스페이스바가 포커스된 버튼을 다시 누르지 않게
+      const a = b?.dataset.a;
       if (a === 'next') this.showNext();
       if (a === 'prev') this.showPrev();
+      if (a === 'try') this.onShowDone?.();
     };
-    this.status('수와 주석을 읽으며 넘겨 보세요. 끝까지 보면 바로 테스트합니다.');
+    this.status('수와 주석을 읽으며 넘겨 보세요 (→ / Space, ←). 끝까지 보면 바로 테스트합니다.');
     this.updateShowButtons();
+  }
+
+  /** 키보드: 보여주기 모드에서 → / Space = 다음, ← = 이전. 처리했으면 true */
+  key(k) {
+    if (this.mode !== 'show') return false;
+    if (k === 'ArrowRight' || k === ' ') { this.showNext(); return true; }
+    if (k === 'ArrowLeft') { this.showPrev(); return true; }
+    return false;
   }
 
   showNext() {
@@ -190,6 +202,7 @@ export class LineTrainer {
     c.querySelector('[data-a=prev]').disabled = this.idx === 0;
     const next = c.querySelector('[data-a=next]');
     next.textContent = end ? '테스트 시작 →' : '다음 수 →';
+    c.querySelector('[data-a=try]').hidden = end;
   }
 
   // ── 테스트 모드 ──
