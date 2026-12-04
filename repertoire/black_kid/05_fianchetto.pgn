@@ -1,0 +1,13 @@
+[Event "KID 5-1: 피앙케토 (g3) — …Nbd7, …e5, …exd4"]
+[Chapter "피앙케토 (g3)"]
+[White "피앙케토"]
+[Black "KID"]
+[Result "*"]
+[Structure "기타"]
+[Memorize "false"]
+
+1. d4 Nf6 2. Nf3 g6 3. g3 Bg7 4. Bg2 O-O 5. O-O d6
+6. c4 Nbd7 { …e5를 받친다. 피앙케토 백 상대로는 고전적인 셋업이다. }
+7. Nc3 e5 8. e4 exd4 { 중앙을 열어 g7 비숍을 살린다. 백이 d5로 잠그지 못하게 한다. }
+9. Nxd4 Re8 { e4를 압박한다. }
+10. h3 Nc5 { 계획 한 줄: e4를 Re8과 Nc5로 압박하고, …a5로 기사를 c5에 고정한다. 백의 약점은 e4, 흑의 약점은 d6. 그래서 …c6과 …Qe7로 d6를 지키면서 …Nfd7–e5 같은 기동을 쓴다. } *

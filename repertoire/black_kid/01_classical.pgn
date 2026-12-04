@@ -1,0 +1,103 @@
+[Event "KID 1-1: 클래시컬 9.Ne1 Nd7 10.Be3 — 마르 델 플라타 교과서"]
+[Chapter "클래시컬 (Nf3·Be2)"]
+[White "클래시컬"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 { KID 셋업. 백에게 큰 중앙을 허락한 뒤 …e5로 친다. }
+5. Nf3 O-O 6. Be2 e5 { 중앙 브레이크. 백 d4를 치고 e5에 거점을 만든다. }
+7. O-O Nc6 { d4를 한 번 더 압박해서 백에게 결정을 강요한다. }
+8. d5 { 백이 중앙을 잠갔다. 구조 C 완성: 백 체인 c4–d5–e4는 퀸사이드를, 흑 체인 d6–e5는 킹사이드를 가리킨다. }
+Ne7 { 기사는 킹사이드로 간다. 님조비치 원칙대로 체인이 가리키는 킹사이드를 공격한다. }
+9. Ne1 Nd7 { 기사를 비켜 f폰 길을 연다. 동시에 c5와 f6를 지원한다. }
+10. Be3 f5 { 첫 브레이크. 체인의 머리 e4를 친다. }
+11. f3 f4 { 계획 한 줄: …f4로 킹사이드 공간을 잡고 Be3를 쫓은 뒤 …g5–g4로 백 킹 앞을 연다. 기물은 …Nf6, …Rf7–g7(또는 …Rf6–h6), …Bf8, …Ng6로 킹사이드에 모은다. 백은 c5로 퀸사이드를 돌파한다. 레이스이므로 퀸사이드 수비에 수를 쓰지 않는다. } *
+
+[Event "KID 1-2: 클래시컬 9.Ne1 Nd7 10.Nd3 — Bd2 셋업"]
+[Chapter "클래시컬 (Nf3·Be2)"]
+[White "클래시컬"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O Nc6 8. d5 Ne7 9. Ne1 Nd7
+10. Nd3 { 기사는 d3에서 c5 돌파를 지원하고 f4 칸을 견제한다. }
+f5 11. Bd2 Nf6 { e4에 압박을 하나 더하고, 다음 …f4 후 기사가 g4나 h5로 갈 길을 연다. 계획 한 줄: 백이 f3로 e4를 받치면 …f4, …g5–g4. 백이 exf5로 받으면 …Nxf5(또는 …gxf5)로 중앙을 다시 잡는다. } *
+
+[Event "KID 1-3: ⚠️ 클래시컬 9.b4 (바요넷) — …Nh5와 …f5"]
+[Chapter "클래시컬 (Nf3·Be2)"]
+[White "클래시컬"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "true"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O Nc6 8. d5 Ne7
+9. b4 { ⚠️ 바요넷. 백이 c5 돌파를 서두른다. }
+Nh5 { ⚠️ f폰 길을 열고 f4 칸을 노린다. …Nd7보다 빠르게 …f5를 둔다. }
+10. Re1 f5 { 계획 한 줄: 백의 퀸사이드가 빠르므로 …f5–f4 대신 …Nf6, …Kh8, …h6처럼 중앙과 킹사이드를 단단히 한 뒤 …f4로 간다. 백이 Ng5로 e6를 노리면 …Nf6로 막는다. [엔진 확인 필요] } *
+
+[Event "KID 1-4: 클래시컬 9.Nd2 — …a5로 퀸사이드를 늦춘다"]
+[Chapter "클래시컬 (Nf3·Be2)"]
+[White "클래시컬"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O Nc6 8. d5 Ne7
+9. Nd2 { 기사가 c4나 b3로 가서 c5 돌파를 돕는다. }
+a5 { 백의 b4를 늦춘다. 백은 a3, Rb1으로 b4를 준비해야 하므로 시간이 걸린다. 계획 한 줄: …Nd7, …f5로 킹사이드 공격을 시작한다(1-1과 같은 계획). …a5는 퀸사이드 수비에 쓰는 유일한 한 수다. } *
+
+[Event "KID 1-5: 7.d5 (페트로시안) — …a5와 …Na6–c5"]
+[Chapter "클래시컬 (Nf3·Be2)"]
+[White "페트로시안"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5
+7. d5 { 백이 바로 중앙을 잠근다. }
+a5 { b4를 막아서 c5 칸을 기사에게 준다. }
+8. Bg5 h6 9. Bh4 Na6 { 기사가 c5로 간다. 계획 한 줄: …Nc5와 …Qe8로 핀을 풀고, …Bd7, …Nh7 후 …f5로 킹사이드를 연다. 백 비숍이 h4에 있으므로 필요하면 …g5로 비숍을 쫓는다. } *
+
+[Event "KID 1-6: 7.dxe5 (익스체인지) — 퀸 없는 대칭 중앙"]
+[Chapter "클래시컬 (Nf3·Be2)"]
+[White "익스체인지"]
+[Black "KID"]
+[Result "*"]
+[Structure "기타"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5
+7. dxe5 dxe5 8. Qxd8 Rxd8 { 퀸이 교환됐다. 공격 게임이 아니라 칸 싸움이다. }
+9. Bg5 c6 { d5 칸을 지키고 핀을 풀 준비를 한다. 계획 한 줄: …h6, …Nbd7–c5(또는 …Na6–c5), …Be6로 전개하고 d3 칸을 노린다. 백은 d6 칸을 노린다. 엔드게임에서 흑의 g7 비숍은 e5 폰 뒤에 막혀 있으니 …Bf8로 옮길 수도 있다. [엔진 확인 필요] } *
+
+[Event "KID 1-7: 7.Be3 (글리고리치) — …Ng4와 …f6"]
+[Chapter "클래시컬 (Nf3·Be2)"]
+[White "글리고리치"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5
+7. Be3 Ng4 { Be3를 친다. 백 비숍이 자리를 옮기게 만든다. }
+8. Bg5 f6 9. Bh4 Nc6 { d4를 압박한다. }
+10. d5 Ne7 { 구조 C. 계획 한 줄: …Nh6, …f5로 킹사이드를 연다. 백 비숍이 h4에 있으므로 …g5로 비숍을 가두거나 쫓을 수 있다. 백은 c5와 b4로 퀸사이드를 민다. } *
+
+[Event "KID 1-8: 6.h3 — …e5와 …a5"]
+[Chapter "클래시컬 (Nf3·Be2)"]
+[White "6.h3"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O
+6. h3 { …Ng4와 …Bg4를 막고 Be3를 준비한다. }
+e5 7. d5 a5 { 1-5와 같은 생각이다. 계획 한 줄: …Na6–c5로 기사를 박고, …Nh5나 …Nd7 후 …f5로 킹사이드를 연다. } *

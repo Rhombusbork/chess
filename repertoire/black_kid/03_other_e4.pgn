@@ -1,0 +1,37 @@
+[Event "KID 3-1: 포 폰즈 5.f4 — …Na6와 …e5"]
+[Chapter "기타 e4 시스템"]
+[White "포 폰즈"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6
+5. f4 { 포 폰즈. 백이 큰 중앙을 만들어 e5로 밀려 한다. }
+O-O 6. Nf3 Na6 { …e5를 준비한다. 기사는 c5로 가서 e4를 압박할 수 있다. }
+7. Be2 e5 { 큰 중앙을 즉시 친다. }
+8. fxe5 dxe5 { 계획 한 줄: 백이 d5로 잠그면 구조 C인데 f파일이 열려 있다. …Nc5로 e4를 압박하고, …Nh5–f4나 …Bg4로 킹사이드 칸을 쓴다. 백이 dxe5로 받으면 …Nc5와 …Qe7로 e5를 되찾는다. } *
+
+[Event "KID 3-2: 아베르바흐 6.Bg5 — …Na6와 …e5"]
+[Chapter "기타 e4 시스템"]
+[White "아베르바흐"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6
+5. Be2 O-O 6. Bg5 { 아베르바흐. …e5를 막으려 f6 기사를 핀한다. }
+Na6 { 기사가 c5로 가며 …e5를 준비한다. }
+7. Qd2 e5 { 계획 한 줄: 백이 d5로 잠그면 구조 C. …Qe8, …Nc5, …h6 후 …f5. 백이 dxe5로 받으면 …dxe5로 대칭이 된다. } *
+
+[Event "KID 3-3: 5.Be2 O-O 6.Be3 — …e5와 …Na6"]
+[Chapter "기타 e4 시스템"]
+[White "Be3"]
+[Black "KID"]
+[Result "*"]
+[Structure "C"]
+[Memorize "false"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Be2 O-O
+6. Be3 e5 7. d5 Na6 { 1-5와 같은 생각이다. 계획 한 줄: …Nc5로 e4를 압박하고, …Nh5나 …Ng4로 백 비숍을 친 뒤 …f5. } *

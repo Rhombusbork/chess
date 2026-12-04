@@ -1,0 +1,46 @@
+[Event "KID 6-1: 2.Nc3 e6 3.e4 d5 — 프렌치로 수순 전환"]
+[Chapter "기타 1.d4"]
+[White "2.Nc3"]
+[Black "KID"]
+[Result "*"]
+[Structure "B"]
+[Memorize "false"]
+
+1. d4 Nf6 2. Nc3 { 백이 e4를 노린다. 2…g6 3.e4 d6은 피르크 구조가 되어 흑 득점이 낮다(44%). }
+e6 { 2…e6를 두면 3.e4 d5로 내 프렌치 레퍼토리로 들어간다. }
+3. e4 d5 { 1.e4 e6 2.d4 d5 3.Nc3 Nf6와 같은 포지션이다. 4.e5 Nfd7이나 4.Bg5 Be7로 프렌치 2장 계획을 쓴다(구조 B). } *
+
+[Event "KID 6-2: 2.Nc3 e6 3.Bf4 — …Bb4 핀"]
+[Chapter "기타 1.d4"]
+[White "2.Nc3"]
+[Black "KID"]
+[Result "*"]
+[Structure "기타"]
+[Memorize "false"]
+
+1. d4 Nf6 2. Nc3 e6
+3. Bf4 { 백이 e4 대신 비숍을 꺼냈다. }
+Bb4 { 기사를 핀해서 e4를 막는다. 계획 한 줄: …d5, …c5, …Ne4로 중앙을 잡고, 필요하면 …Bxc3로 백 폰 구조를 망가뜨린다. } *
+
+[Event "KID 6-3: 2.Bg5 (트롬포프스키) e6 — 프렌치형 중앙"]
+[Chapter "기타 1.d4"]
+[White "트롬포프스키"]
+[Black "KID"]
+[Result "*"]
+[Structure "기타"]
+[Memorize "false"]
+
+1. d4 Nf6 2. Bg5 { 트롬포프스키. 2…g6 3.Bxf6 exf6는 흑 득점이 낮다. }
+e6 { 기사가 잡혀도 퀸으로 받을 수 있다. 3.e4가 오면 프렌치형 중앙이 된다. }
+3. e4 h6 4. Bxf6 Qxf6 { 흑은 비숍 쌍을 얻었다. }
+5. Nc3 Bb4 { 계획 한 줄: e4를 압박하고 …d6(또는 …d5), …Nc6, …e5로 중앙을 다툰다. 비숍 쌍을 살리려면 중앙을 여는 쪽이 흑에게 유리하다. [엔진 확인 필요] } *
+
+[Event "KID 6-4: 2.Nf3 g6 3.Bg5 (토레) — KID 셋업 그대로"]
+[Chapter "기타 1.d4"]
+[White "토레"]
+[Black "KID"]
+[Result "*"]
+[Structure "기타"]
+[Memorize "false"]
+
+1. d4 Nf6 2. Nf3 g6 3. Bg5 Bg7 4. Nbd2 O-O 5. e3 d6 { 계획 한 줄: …Nbd7, …h6, …e5로 KID처럼 중앙을 친다. 백이 c3로 단단하게 두면 …c5로 d4를 압박한다. c4가 없는 시스템이라 흑이 편하게 둘 수 있다. } *

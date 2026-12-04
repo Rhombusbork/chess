@@ -1,0 +1,47 @@
+[Event "KID 4-1: 런던 2.Bf4 — …c5와 …Qb6"]
+[Chapter "런던 (Bf4)"]
+[White "런던"]
+[Black "KID"]
+[Result "*"]
+[Structure "기타"]
+[Memorize "false"]
+
+1. d4 Nf6 2. Bf4 g6 { 런던에도 KID 셋업으로 간다. }
+3. e3 Bg7 4. Nf3 O-O 5. Be2 d6 6. h3 c5 { …e5보다 …c5가 데이터상 좋다. 백 비숍이 f4로 나가 b2가 약해졌다. }
+7. c3 Qb6 { 계획 한 줄: b2를 노리며 백 퀸을 묶는다. …Nc6, …Bf5(또는 …Be6), …Rc8로 퀸사이드에서 둔다. 백이 dxc5로 받으면 …dxc5로 중앙 폰 수를 맞추고 …Nd5로 비숍을 친다. 런던은 느린 시스템이라 흑이 편하게 둘 수 있다. } *
+
+[Event "KID 4-2: 2.Nf3 g6 3.Bf4 — 4-1로 합류"]
+[Chapter "런던 (Bf4)"]
+[White "런던"]
+[Black "KID"]
+[Result "*"]
+[Structure "기타"]
+[Memorize "false"]
+
+1. d4 Nf6 2. Nf3 g6 3. Bf4 Bg7 4. e3 O-O 5. h3 d6 6. Be2 c5 { 4-1과 같은 셋업이다. 백이 c3를 두면 …Qb6. } *
+
+[Event "KID 4-3: ⚠️ 2.Bf4 g6 3.Nc3 (조바바) — …d5로 e4를 막는다"]
+[Chapter "런던 (Bf4)"]
+[White "조바바"]
+[Black "KID"]
+[Result "*"]
+[Structure "기타"]
+[Memorize "true"]
+
+1. d4 Nf6 2. Bf4 g6
+3. Nc3 { ⚠️ 조바바 런던. 3…Bg7 4.e4 d6 5.Qd2는 백이 Bh6와 O-O-O로 공격해서 흑 득점이 낮다. }
+d5 { ⚠️ e4를 막는다. 이 시스템에서는 KID 셋업을 고집하지 않는다. }
+4. e3 Bg7 5. h4 { 백이 h폰을 밀어 g6를 노린다. }
+h5 { 계획 한 줄: h폰을 막아 킹사이드를 단단히 하고, …c5나 …c6, …Bf5(또는 …Bg4), …Nbd7로 퀸사이드에서 둔다. 백 킹이 퀸사이드로 오면 …c5로 c파일을 연다. [엔진 확인 필요] } *
+
+[Event "KID 4-4: ⚠️ 조바바 4.Nb5 — …Na6로 c7를 지킨다"]
+[Chapter "런던 (Bf4)"]
+[White "조바바"]
+[Black "KID"]
+[Result "*"]
+[Structure "기타"]
+[Memorize "true"]
+
+1. d4 Nf6 2. Bf4 g6 3. Nc3 d5
+4. Nb5 { ⚠️ Nxc7+를 노린다. }
+Na6 { ⚠️ c7를 지킨다. 4…Bg7??는 5.Nxc7+로 폰을 잃는다. 계획 한 줄: …c6로 기사를 쫓고 …Bg7, …O-O로 정상 전개한다. 백 기사가 b5에서 할 일이 없어지면 흑이 편하다. } *
