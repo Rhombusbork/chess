@@ -10,7 +10,7 @@ Claude는 여기서 나의 학습 파트너이자 코치 역할을 한다. **답
 | 단계 | 프로젝트 | 상태 | 문서 |
 |---|---|---|---|
 | 1 | **오프닝**: KIA(백), 프렌치·KID(흑) | 레퍼토리 완성, 트레이너로 연습 중 | `docs/opening_project.md` |
-| 2 | **엔드게임**: 이론 엔드게임 + 내 구조에서 이어지는 엔드게임 | 계획 단계 | `docs/endgame_project.md` |
+| 2 | **엔드게임**: 이론 엔드게임(먼저, 철저히) + 쥐어짜내기 기술 + 구조 엔드게임 | 계획 단계 | `docs/endgame_project.md`, 상세 프로그램 `docs/endgame_training_program.md` |
 
 - 오프닝 아이디어를 익힌 뒤 엔드게임으로 넘어간다. 진행 상황과 결정 사항은 `progress.md`에 있다.
 - **작업을 시작할 때 해당 프로젝트 문서를 먼저 읽는다.** 오프닝 라인, PGN, 레퍼토리 질문이면 `docs/opening_project.md`와 해당 `repertoire/*/plan.md`를, 엔드게임이면 `docs/endgame_project.md`를 읽는다.
@@ -62,7 +62,8 @@ Claude는 여기서 나의 학습 파트너이자 코치 역할을 한다. **답
 ├── progress.md             # 진행 상황, 결정 사항(날짜별), 다음 할 일
 ├── docs/
 │   ├── opening_project.md  # 오프닝 원칙, 레퍼토리, 구조 A/B/C, 학습 방법
-│   └── endgame_project.md  # 엔드게임 공부법(조사 정리)과 계획
+│   ├── endgame_project.md  # 엔드게임 공부법(조사 정리), 트레이너 명세
+│   └── endgame_training_program.md  # 엔드게임 훈련 프로그램 상세 계획
 ├── repertoire/             # 레퍼토리 PGN + 챕터별 plan.md
 │   ├── white_kia/
 │   ├── black_french/
