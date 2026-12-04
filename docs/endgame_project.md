@@ -153,9 +153,94 @@
 
 ---
 
+## 5. 쥐어짜내기 훈련 설계 (2026-12-04 추가)
+
+### 5-1. 훈련할 기술 목록
+"쥐어짜내기"는 막연한 감각이 아니라 이름 붙일 수 있는 기술들의 묶음이다. 기술마다 포지션 세트를 따로 만든다.
+
+| 쪽 | 기술 | 한 줄 설명 |
+|---|---|---|
+| 이기는 쪽 (그라인드) | **두 번째 약점** | 약점 하나는 지킬 수 있다. 반대쪽에 두 번째 약점을 만들어 수비를 갈라 놓는다 |
+| | **서두르지 않기** | 결정적인 수를 두기 전에 모든 기물을 최선의 칸으로 옮긴다. 반복으로 시간을 버는 것도 기술이다 |
+| | 킹 활동 | 엔드게임에서 킹은 공격 기물이다 |
+| | 올바른 교환 | 이기는 폰 엔드게임으로 넘어가는 교환, 상대 반격 기물을 없애는 교환을 고른다 |
+| | 반격 차단 | 상대의 유일한 희망(통과폰, 활동적인 룩)을 먼저 막는다 |
+| | 템포 싸움 | 삼각 기동, 여유 템포, 추크츠방 |
+| | **문제를 계속 내기** | 쉽게 비기는 단순화를 피하고, 상대가 매 수 정확해야 하는 포지션을 유지한다 |
+| 지는 쪽 (수비) | **요새** | 이론 요새를 알고, 실전에서 요새를 만들 수 있는지 본다 |
+| | 능동성·반격 | 수동적으로 버티기보다 룩을 활동적으로 두고 반격을 만든다 |
+| | **무승부로 단순화** | 폰 교환, 다른 색 비숍, 폰 없는 엔드게임처럼 비기는 쪽으로 정리한다 |
+| | 유일한 수 | 압박 속에서 하나뿐인 수비 수를 찾는다 |
+| | 함정과 스윈들 | 상대에게 이기기는 하지만 길고 지루한 길을 남긴다. 실수할 기회를 준다 |
+| | 마음가짐 | 서둘러 포기하지 않고, 감정으로 두지 않는다 |
+
+### 5-2. 훈련 방식 (기술 하나당)
+1. **개념**: 기술을 한 줄로 정리하고, 그 기술이 나온 명국 2~3판을 본다.
+2. **포지션 세트**: 책과 명국에서 그 기술이 필요한 포지션을 5~10개 고른다. 내 실전 게임에서 결과가 바뀐 엔드게임도 넣는다.
+3. **둬 보기**: 저항하는 엔진(5-3)과 **양쪽 색으로** 둔다. 실전처럼 시계를 쓴다.
+4. **채점**: 기술적으로 결과가 바뀐 수(이길 것을 비기거나, 비길 것을 짐)를 찾는다. 7기물 이하는 테이블베이스, 그 이상은 Stockfish로 본다.
+5. **반복**: 실패한 포지션을 간격 반복 목록에 넣는다. 성공률이 50~70%가 되도록 상대 강도를 조절한다.
+
+**기록할 지표**: 이길 포지션을 이긴 비율(전환율), 비길 포지션을 비긴 비율(세이브율). 기술별로 따로 본다.
+
+### 5-3. 저항하는 엔진 만들기
+**문제**: Stockfish의 약화 모드(Skill Level, UCI_Elo)는 사람처럼 실수하지 않는다. 무작위로 약한 수를 섞는 방식이라 어색하다. Stockfish 개발자도 사람처럼 두게 만드는 것은 목표가 아니라고 했다. ([Stockfish UCI 문서](https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands), [Lichess 포럼](https://lichess.org/forum/general-chess-discussion/what-the-hell-is-wrong-with-lichess-stockfish-level-1))
+
+**재료: Maia (사람 모방 엔진)**
+- Maia는 "최선의 수"가 아니라 **"그 레이팅의 사람이 둘 수"를 예측**하도록 학습한 신경망이다. 사람이 하는 종류의 실수를 한다.
+- **Maia-3** (오픈소스): 레이팅 600~2600(Lichess 블리츠)을 하나의 모델로 다룬다. Python으로 로컬에서 UCI 엔진으로 돌릴 수 있고, ONNX 모델도 있어서 브라우저(onnxruntime-web)에서도 쓸 수 있을 것으로 보인다. ([Maia-3 소개 (Lichess)](https://lichess.org/@/ashtonanderson/blog/introducing-maia-3-free-and-open-source/vCPPRtX3), [CSSLab/maia3](https://github.com/CSSLab/maia3))
+- 한계: Maia는 수읽기(search)를 하지 않는다. **엔드게임에서 얼마나 사람답게 두는지는 확인한 자료가 없다.** 직접 시험해야 한다. `[확인 필요]`
+
+**설계: "진실 + 사람" 하이브리드**
+Maia만 쓰면 너무 약하거나 이상하게 둘 수 있고, Stockfish만 쓰면 사람답지 않다. 그래서 둘을 섞는다.
+
+| 부품 | 역할 |
+|---|---|
+| **진실** | 각 후보 수가 결과를 지키는지: 7기물 이하는 테이블베이스, 그 이상은 Stockfish 평가 |
+| **사람다움** | 각 후보 수를 사람이 둘 확률: Maia-3 (상대 레이팅 R) |
+| **저항 수준** | 결과를 지키는 수를 고를 확률 p |
+
+상대 수 고르기:
+1. 후보 수마다 진실(결과 유지 여부, 평가)과 사람다움(Maia 확률)을 구한다.
+2. 확률 p로, **결과를 지키는 수 중에서 Maia가 가장 자연스럽게 보는 수**를 둔다. 잘 두는 사람이 버티는 모습이다.
+3. 나머지 확률로는 **Maia 분포에서 그대로 뽑는다.** 사람이 실제로 하는 실수가 나온다. 정답 수가 부자연스러운(어려운) 포지션일수록 실수가 자연스럽게 늘어난다.
+4. 수비 쪽은 절대 포기하지 않는다. 지는 포지션에서도 가장 오래, 가장 까다롭게 버티는 수를 우선한다(3-4의 까다로운 수비와 같은 생각).
+
+- p와 R을 조절해서 상대 강도를 정한다. 예: p=0.9, R=2000이면 잘 두지만 가끔 사람답게 실수하는 상대다.
+- 3장의 테이블베이스 모드(7기물 이하)를 이 엔진의 특수한 경우로 볼 수 있다.
+
+**어디서 돌리나**
+| 방식 | 장점 | 단점 |
+|---|---|---|
+| **로컬 Python (먼저 추천)** | Stockfish와 Python 환경이 이미 있다. Maia-3를 pip로 설치해서 바로 시험할 수 있다 | PC에서만 된다 |
+| 브라우저 (트레이너에 통합) | 휴대폰에서도 된다 | Stockfish WASM, Maia ONNX, 테이블베이스를 모두 브라우저에 올려야 해서 무겁다 |
+| Lichess Maia 봇에 포지션으로 도전 | 만들 필요가 없다 | 옛 Maia(1100~1900)이고 저항 수준을 조절할 수 없다. 포지션 도전을 받는지 확인 필요 |
+
+→ 로컬에서 Maia-3의 엔드게임 품질과 p·R 값을 먼저 시험하고, 쓸 만하면 트레이너에 옮긴다.
+
+### 5-4. 특화 자료
+| 분야 | 자료 | 메모 |
+|---|---|---|
+| 그라인드 | Magnus Carlsen·David Howell, 『Grind Like a Grandmaster』 (New in Chess, 2023) | 칼센의 2021 세계선수권에서 출발했다. 출판사는 모든 레벨이 읽을 수 있다고 소개한다. 긴 시간 제한에 더 맞는다는 서평이 있다. ([NIC](https://newinchess.com/grind-like-a-grandmaster), [서평](https://chessscotland.com/news/grind-like-a-grandmaster)) |
+| 그라인드 | Chess.com 레슨 「Grind Like Magnus Carlsen」 | ([링크](https://www.chess.com/is/lessons/grind-like-magnus-carlsen)) |
+| 기술 | Beliavsky·Mikhalchishin, 『Winning Endgame Technique』 | 이론이 아니라 기술에 집중한 책으로 추천된다. ([Chess.com 포럼](https://www.chess.com/forum/view/chess-equipment/good-books-on-endgame-technique)) |
+| 기술 | Alex Colovic, 『Capablanca's Endgame Technique』 (Chessable) | 계산보다 기물 배치 논리. Chessable 코스라 기존 도구와 맞는다. ([소개](https://www.simonandschuster.ca/books/Capablancas-Endgame-Technique/Alex-Colovic/9789083434933)) |
+| 기술 | Mikhail Shereshevsky, 『Endgame Strategy』 | 두 약점의 원칙, 서두르지 않기 (1-2 참고) |
+| 수비 | Andrew Soltis, 『The (New) Art of Defence in Chess』 | 수비의 실전과 심리. 중반 위주. ([Chess.com 소개](https://www.chess.com/article/view/quotthe-art-of-defense-in-chessquot-by-andrew-soltis)) |
+| 수비 | David Smerdon, 『The Complete Chess Swindler』 | 지는 포지션에서 상대를 넘어뜨리는 법. 블로그에서 수비 입문서로 추천. ([Lichess 가이드](https://lichess.org/@/datajunkie/blog/10-the-ultimate-guide-to-defending-lost-positions-in-chess/dqqChSgS)) |
+| 수비 | Johan Hellsten, 『Mastering Chess Defence』 | 오프닝 참고 자료의 Hellsten 강의와 같은 저자. **출간일이 2027년 2월로 표시돼 아직 안 나왔을 수 있다.** ([소개](https://www.simonandschuster.com/books/Mastering-Chess-Defense/Johan-Hellsten/9789083483368)) |
+| 실전 연습 | Glenn Flear, 『Practical Endgame Play』 / Jacob Aagaard, 『GM Preparation: Endgame Play』 | 1-5 참고. Aagaard는 고급 |
+| 수비 이론 | Jan Markos, ChessBase 「The Winning Academy」 연재 | 수비 네 가지(요새, 반격, 단순화, 방해) |
+
+- **추천 시작점**: 『Grind Like a Grandmaster』(그라인드)와 『The Complete Chess Swindler』(수비). 둘 다 쥐어짜내기에 바로 맞는 책이다. 포지션 세트(5-2)의 재료로 쓴다.
+- **내 게임도 재료다**: 내 Lichess·Chess.com 게임에서 엔드게임 평가가 크게 바뀐 포지션을 자동으로 뽑을 수 있다(계정 이름 필요). 내가 실제로 실수하는 유형이 바로 연습할 기술이다.
+
 ## 4. 정할 것
 - [ ] 시작 시점: 오프닝 라인을 트레이너에서 어느 정도 익히면 넘어갈지
 - [ ] 이론 교재: Silman(레이팅 구간별) / Chessable 100 Endgames / 둘 다
 - [x] 트레이너에 엔드게임 모드 추가 → 3장 명세 (2026-12-04)
 - [ ] 포지션 노트 폴더 이름 (`endgames/` 제안)
 - [ ] 사람 연습 상대(친구, 코치) 구하기
+- [ ] 저항하는 엔진(5-3): 로컬에서 Maia-3 시험부터 할지
+- [ ] 쥐어짜내기 교재: 『Grind Like a Grandmaster』, 『The Complete Chess Swindler』 등 (5-4)
+- [ ] 내 게임 분석용 계정 이름(Lichess·Chess.com)
