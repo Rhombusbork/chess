@@ -94,6 +94,18 @@ def collect(n_tb: int, n_big: int, seed: int = 1):
 
 # ---------- 테이블베이스 ----------
 _tb = json.loads(TB_CACHE.read_text()) if TB_CACHE.exists() else {}
+_tb_new = 0
+
+
+def save_tb():
+    """테이블베이스 캐시를 저장한다 (원자적 교체)."""
+    tmp = TB_CACHE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(_tb))
+    tmp.replace(TB_CACHE)
+
+
+import atexit  # noqa: E402
+atexit.register(lambda: _tb_new and save_tb())
 RANK = {"win": 2, "maybe-win": 2, "cursed-win": 1, "draw": 1, "blessed-loss": 1, "maybe-loss": 0, "loss": 0, "unknown": None}
 
 
@@ -111,7 +123,10 @@ def tablebase(fen: str) -> dict:
                     continue
                 raise
         time.sleep(0.3)
-        TB_CACHE.write_text(json.dumps(_tb))
+        global _tb_new
+        _tb_new += 1
+        if _tb_new % 50 == 0:
+            save_tb()
     return _tb[fen]
 
 

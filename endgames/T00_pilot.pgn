@@ -1,0 +1,100 @@
+[Event "T1-1: 킹+퀸 대 킹 — 상자 줄이기"]
+[Module "T1"]
+[Goal "win"]
+[Topic "기본 메이트"]
+[Source "표준 이론 (Silman Part 1 The Box)"]
+[SetUp "1"]
+[FEN "8/8/8/3k4/8/8/8/2Q1K3 w - - 0 1"]
+[Result "*"]
+
+{ 한 줄 방법: 퀸으로 상대 킹을 상자에 가두고 상자를 줄인다. 내 킹을 데려와 마무리한다. 상자를 줄일 때마다 스테일메이트를 확인한다. } *
+
+[Event "T1-2: 킹+퀸 대 킹 — 스테일메이트 경계"]
+[Module "T1"]
+[Goal "win"]
+[Topic "기본 메이트"]
+[Source "표준 이론 (Silman Part 1 Stalemate Alert!)"]
+[SetUp "1"]
+[FEN "k7/8/2K5/8/8/8/8/1Q6 w - - 0 1"]
+[Result "*"]
+
+{ 한 줄 방법: 상대 킹이 구석에 있으면 퀸을 나이트 거리에 두지 않는다. 움직일 칸이 하나라도 남는지 확인한 뒤 둔다. } *
+
+[Event "T1-3: 킹+룩 대 킹 — 상자"]
+[Module "T1"]
+[Goal "win"]
+[Topic "기본 메이트"]
+[Source "표준 이론 (Silman Part 1 The Box)"]
+[SetUp "1"]
+[FEN "8/8/8/3k4/8/8/8/R3K3 w - - 0 1"]
+[Result "*"]
+
+{ 한 줄 방법: 룩으로 상자를 만들고, 킹으로 룩을 지키며 상자를 한 줄씩 줄인다. 킹끼리 마주 보게 해서 룩으로 체크한다. } *
+
+[Event "T2-1: 대립 — 수비 쪽이 대립을 잡으면 비긴다"]
+[Module "T2"]
+[Goal "draw"]
+[Side "b"]
+[Topic "대립"]
+[Source "표준 이론 (Silman Part 2 Opposition)"]
+[SetUp "1"]
+[FEN "8/8/4k3/8/4K3/4P3/8/8 w - - 0 1"]
+[Result "*"]
+
+{ 한 줄 방법(흑): 백 킹 바로 앞에서 마주 보는 자리(대립)를 지킨다. 백 킹이 옆으로 가면 나도 따라간다. } *
+
+[Event "T2-2: 대립 — 대립을 잡은 쪽이 이긴다"]
+[Module "T2"]
+[Goal "win"]
+[Topic "대립"]
+[Source "표준 이론 (Silman Part 2 Opposition)"]
+[SetUp "1"]
+[FEN "8/8/4k3/8/4K3/4P3/8/8 b - - 0 1"]
+[Result "*"]
+
+{ 한 줄 방법(백): 흑이 물러나면 옆으로 돌아 들어가 핵심 칸(폰 앞 두 칸 줄)을 차지한다. } *
+
+[Event "T3-1: 킹이 폰 앞 두 칸 — 항상 이긴다"]
+[Module "T3"]
+[Goal "win"]
+[Topic "킹+폰"]
+[Source "표준 이론 (Silman Part 3 Two Squares in Front)"]
+[SetUp "1"]
+[FEN "8/8/4k3/8/4K3/8/4P3/8 b - - 0 1"]
+[Result "*"]
+
+{ 한 줄 방법: 킹이 폰 앞 두 칸에 있으면 폰 한 수로 대립을 되찾을 수 있다. 서두르지 말고 킹을 먼저 앞으로. } *
+
+[Event "T3-2: 정사각형 규칙"]
+[Module "T3"]
+[Goal "win"]
+[Topic "킹+폰"]
+[Source "표준 이론 (Silman Part 4 Entering the Square)"]
+[SetUp "1"]
+[FEN "8/8/8/P7/8/8/8/K5k1 b - - 0 1"]
+[Result "*"]
+
+{ 한 줄 방법: 폰에서 승격 칸까지의 정사각형 안에 상대 킹이 들어오지 못하면 폰을 그냥 민다. } *
+
+[Event "T6-1: 루세나 — 다리 놓기"]
+[Module "T6"]
+[Goal "win"]
+[Topic "루세나"]
+[Source "표준 이론 (Silman Part 4 The Lucena Position)"]
+[SetUp "1"]
+[FEN "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1"]
+[Result "*"]
+
+{ 한 줄 방법: 체크로 상대 킹을 한 줄 더 밀어내고, 룩을 4랭크로 올려 다리를 놓는다. 킹이 나오면 룩이 체크를 막는다. } *
+
+[Event "T6-2: 필리도르 — 3랭크 수비"]
+[Module "T6"]
+[Goal "draw"]
+[Side "b"]
+[Topic "필리도르"]
+[Source "표준 이론 (Silman Part 4 The Philidor Position)"]
+[SetUp "1"]
+[FEN "4k3/8/r7/4PK2/8/8/8/1R6 b - - 0 1"]
+[Result "*"]
+
+{ 한 줄 방법(흑): 폰이 6랭크에 오기 전까지 룩을 6랭크(내 3랭크)에 두고 기다린다. 폰이 6랭크로 오면 룩을 뒤로 보내 뒤에서 체크한다. } *
