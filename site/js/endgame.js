@@ -1,7 +1,7 @@
 // 엔드게임 모드 (docs/endgame_project.md 3장): 테이블베이스로 채점하고, 테이블베이스 상대와 둔다.
 import { Chess } from '../vendor/chess.js';
 import { Chessground } from '../vendor/chessground.min.js';
-import { store, save } from './storage.js';
+import { store, save, setCursor, fromCursor } from './storage.js';
 import { INTERVALS, MAX_STAGE, STAGE_LABELS, recording, relTime } from './srs.js';
 
 const COLOR = { w: 'white', b: 'black' };
@@ -62,7 +62,7 @@ function stageText(id) {
 export function renderEndgameHome(app, DATA, start) {
   const ids = DATA.modules.flatMap((m) => m.positions);
   const due = ids.filter((id) => isDue(id));
-  const fresh = ids.filter((id) => !egRec(id));
+  const fresh = fromCursor(ids, 'endgame', (id) => !egRec(id)); // 마지막으로 둔 포지션 바로 다음부터
   const s = store.settings;
   app.innerHTML = `
     ${recording() ? '' : '<p class="banner">기록 안 함 모드입니다. 결과가 복습 일정에 저장되지 않습니다.</p>'}
@@ -72,7 +72,8 @@ export function renderEndgameHome(app, DATA, start) {
       <div class="card big"><div class="num">${due.length}</div><div>복습할 포지션</div>
         <button class="btn primary" data-a="due" ${due.length ? '' : 'disabled'}>복습 시작</button></div>
       <div class="card big"><div class="num">${fresh.length}</div><div>새 포지션</div>
-        <button class="btn" data-a="fresh" ${fresh.length ? '' : 'disabled'}>새 포지션 연습</button></div>
+        <button class="btn" data-a="fresh" ${fresh.length ? '' : 'disabled'}>새 포지션 연습</button>
+        ${fresh.length ? `<p class="small">다음: <b>${esc(DATA.positions[fresh[0]].name)}</b></p>` : ''}</div>
     </section>
     <form class="form eg-opts">
       <label>상대 <select name="egOpp">
@@ -111,6 +112,8 @@ export function renderEndgameHome(app, DATA, start) {
 export function renderEndgamePractice(app, DATA, ids, onExit) {
   let i = 0;
   const results = [];
+  ids = [...ids];
+  const order = DATA.modules.flatMap((m) => m.positions);
   app.onclick = null;
   app.innerHTML = `
     <div class="practice">
@@ -147,9 +150,11 @@ export function renderEndgamePractice(app, DATA, ids, onExit) {
     const perfect = success && mistakes === 0;
     const r = grade(id, perfect);
     results.push(perfect);
+    setCursor('endgame', id);
     const note = !recording() ? '기록 안 함 모드: 저장하지 않았습니다.'
       : perfect ? `${r.stage}단계로 올라감 · 다음 복습 ${relTime(r.due)}` : `1단계로 · 다음 복습 ${relTime(r.due)}`;
     const last = i >= ids.length - 1;
+    const follow = last ? order[order.indexOf(id) + 1] : null; // 목록 순서상 바로 다음 포지션
     const res = $('result');
     res.innerHTML = `
       <div class="result ${perfect ? 'ok' : 'bad'}">
@@ -157,13 +162,16 @@ export function renderEndgamePractice(app, DATA, ids, onExit) {
         <p class="small">내 수 ${myMoves}수${startDist ? ` · 시작 포지션의 테이블베이스 거리 ${startDist}` : ''}<br>${esc(note)}</p>
         <div class="row gap">
           <button class="btn" data-a="retry">다시</button>
-          ${last ? '<button class="btn primary" data-a="done">끝내기</button>' : '<button class="btn primary" data-a="next">다음 포지션 →</button>'}
+          ${!last ? '<button class="btn primary" data-a="next">다음 포지션 →</button>'
+            : follow ? `<button class="btn primary" data-a="follow">다음: ${esc(DATA.positions[follow].name)} →</button>`
+            : '<button class="btn primary" data-a="done">끝내기</button>'}
         </div>
         ${last && results.length > 1 ? `<p class="small muted">세션: ${results.length}개 중 완벽 ${results.filter(Boolean).length}개</p>` : ''}
       </div>`;
     res.onclick = (e) => {
       const a = e.target.closest('button')?.dataset.a;
       if (a === 'next') { i++; load(); }
+      if (a === 'follow') { ids.push(follow); i++; load(); }
       if (a === 'retry') load();
       if (a === 'done') onExit();
     };

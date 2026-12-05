@@ -18,6 +18,7 @@ function empty() {
     mistakes: {},   // posKey → { count, lineId, ply, last, san }
     endgames: {},   // 엔드게임 포지션 id → { stage, due, introduced, reviews, lapses, last }
     lessons: {},    // 엔드게임 지식 레슨 id → { read }
+    cursor: {},     // 순서대로 학습할 때 마지막 위치: { opening, endgame, lesson } → id
     settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -44,6 +45,7 @@ function normalize(d) {
     mistakes: d.mistakes || {},
     endgames: d.endgames || {},
     lessons: d.lessons || {},
+    cursor: d.cursor || {},
     settings: { ...base.settings, ...(d.settings || {}) },
   };
 }
@@ -57,12 +59,26 @@ export const store = {
   get mistakes() { return state.mistakes; },
   get endgames() { return state.endgames; },
   get lessons() { return state.lessons; },
+  get cursor() { return state.cursor; },
   get settings() { return state.settings; },
 };
 
 export function setSetting(k, v) {
   state.settings[k] = v;
   save();
+}
+
+/** 순서 학습의 마지막 위치를 기록한다. 내비게이션 정보라 기록 안 함 모드에서도 저장한다. */
+export function setCursor(kind, id) {
+  state.cursor[kind] = id;
+  save();
+}
+
+/** 순서 목록에서 cursor 바로 다음부터 한 바퀴 돌며 ok를 만족하는 id들 (cursor 없으면 처음부터) */
+export function fromCursor(ids, kind, ok = () => true) {
+  const at = ids.indexOf(state.cursor[kind]);
+  const order = at < 0 ? ids : [...ids.slice(at + 1), ...ids.slice(0, at + 1)];
+  return order.filter(ok);
 }
 
 export function exportJSON() {
