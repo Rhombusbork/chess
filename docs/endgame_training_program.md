@@ -298,7 +298,7 @@ Lichess 공개 DB(2026-10), 양쪽 레이팅 1800~2200, 남은 시간 20초 이�
 | 2 | 트레이너 엔드게임 모드 | ✅ 사이트 반영 (테이블베이스 채점, 최선·까다로운 상대, 반복) | `site/js/endgame.js` |
 | 3 | 엔진 풀 스파링 도구 (로컬) | ✅ Maia-3 풀 + 판정 + p, 순환, 자동 강도, 끝난 뒤 결과가 바뀐 수 | `scripts/sparring.py`, `tools/sparring/` |
 | 4 | 엔진 검증·보정 | ✅ 사람다움 검증(1-2a), 강도 표(1-2b, 7기물 이하) | `scripts/human_eval.py`, `scripts/calibrate_sparring.py` |
-| 5a | **지식 레슨** (책 원리 + 검증된 예시 보드 + 연습) | ✅ 28개. 6가지 핵심 아이디어(K·O·P·R·B·F)로 묶음. 기초(폰 P1~P5·O2, 룩 R1~R5·B1, 마이너·퀸 M1·M2·Q1) → 쥐어짜기(G·D). 아이디어별 섞어 연습. 남은 것: 삼각 기동 예시 보드(테이블베이스 탐색으로 아직 못 찾음), 숄더링 예시 | `endgames/lessons/*.md`, `_ideas.md`, `scripts/build_lessons.py`, `scripts/verify_lessons.py`, `site/js/lessons.js` |
+| 5a | **지식 레슨** (책 원리 + 검증된 예시 보드 + 연습) | ✅ 6가지 핵심 아이디어(K·O·P·R·B·F)로 묶음. 기초(폰 P1~P5·O2, 룩 R1~R5·B1, 마이너·퀸 M1·M2·Q1, 나이트 N1·N2) → 쥐어짜기(G·D). 아이디어별 섞어 연습. 남은 것: 삼각 기동 예시 보드(테이블베이스 탐색으로 아직 못 찾음), 숄더링 예시 | `endgames/lessons/*.md`, `_ideas.md`, `scripts/build_lessons.py`, `scripts/verify_lessons.py`, `site/js/lessons.js` |
 | 5 | 기술 모듈 포지션 세트 G·D | 🔄 레슨마다 연습 1~2개(10개). 실전 포지션으로 늘릴 예정 | — |
 | 6 | 내 게임 분석 | ✅ 549개 분석(3-0), 연습 포지션 19개 | `scripts/my_endgames.py`, `endgames/mine/` |
 | 7 | (선택) 브라우저 스파링 | ⏳ 로컬 스파링을 써 본 뒤 | — |
