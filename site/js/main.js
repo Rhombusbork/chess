@@ -1,5 +1,5 @@
 // 화면 전환, 대시보드, 코스 탐색, 드릴, 설정
-import { store, setSetting, setCursor, fromCursor, exportJSON, importJSON, resetAll } from './storage.js';
+import { store, setSetting, exportJSON, importJSON, resetAll } from './storage.js';
 import * as srs from './srs.js';
 import { LineTrainer } from './trainer.js';
 import { renderEndgameHome, renderEndgamePractice } from './endgame.js';
@@ -84,7 +84,7 @@ function renderDashboard() {
   const ids = allIds();
   const now = Date.now();
   const due = ids.filter((id) => srs.isDue(id, now)).sort((a, b) => srs.rec(a).due - srs.rec(b).due);
-  const fresh = fromCursor(ids, 'opening', srs.isNew); // 마지막으로 공부한 라인 바로 다음 새 라인부터
+  const fresh = ids.filter(srs.isNew);
   const quota = srs.newQuota();
   const learnN = Math.min(quota, fresh.length);
   const nextDue = ids.map(srs.rec).filter((r) => r && r.due > now).sort((a, b) => a.due - b.due)[0];
@@ -101,7 +101,6 @@ function renderDashboard() {
       <div class="card big">
         <div class="num">${learnN}</div><div>새로 배울 라인</div>
         <button class="btn" data-a="learn" ${learnN ? '' : 'disabled'}>학습 시작</button>
-        ${fresh.length ? `<p class="small">다음: <b>${esc(DATA.lines[fresh[0]].name)}</b></p>` : ''}
         <p class="muted small">남은 새 라인 ${fresh.length}개 · 오늘 한도 ${store.settings.newPerDay - quota}/${store.settings.newPerDay}</p>
       </div>
     </section>
@@ -329,9 +328,7 @@ function lineFinished({ mistakes, perfect, line }) {
     note = '드릴 결과는 복습 일정에 반영하지 않습니다.';
   }
   session.results.push({ id, mistakes });
-  if (session.kind === 'learn' || session.kind === 'view') setCursor('opening', id);
   const last = session.i >= session.ids.length - 1;
-  const follow = last ? followingLine(id) : null;
   const res = app.querySelector('#result');
   res.innerHTML = `
     <div class="result ${perfect ? 'ok' : 'bad'}">
@@ -339,9 +336,7 @@ function lineFinished({ mistakes, perfect, line }) {
       <p class="small">${esc(note)}</p>
       <div class="row gap">
         <button class="btn" data-a="retry">다시 (드릴)</button>
-        ${!last ? '<button class="btn primary" data-a="next" title="→ / Space">다음 라인 →</button>'
-          : follow ? `<button class="btn primary" data-a="follow" title="→ / Space">다음: ${esc(DATA.lines[follow].name)} →</button>`
-          : '<button class="btn primary" data-a="done" title="→ / Space">끝내기</button>'}
+        ${last ? '<button class="btn primary" data-a="done" title="→ / Space">끝내기</button>' : '<button class="btn primary" data-a="next" title="→ / Space">다음 라인 →</button>'}
       </div>
     </div>`;
   if (last) res.insertAdjacentHTML('beforeend', summary());
@@ -351,22 +346,9 @@ function lineFinished({ mistakes, perfect, line }) {
     b?.blur();
     const a = b?.dataset.a;
     if (a === 'next') { session.i++; session.retry = false; runLine(); }
-    if (a === 'follow') {
-      // 같은 세션에 이어 붙인다. 새 라인이면 학습, 이미 배운 라인이면 보기로
-      session.kind = srs.isNew(follow) ? 'learn' : 'view';
-      session.ids.push(follow); session.i++; session.retry = false; runLine();
-    }
     if (a === 'retry') { session.retry = true; runLine('test'); }
     if (a === 'done') location.hash = '#/';
   };
-}
-
-/** 학습·보기 세션이 끝났을 때 이어서 할 라인: 코스 순서상 바로 다음 (학습 중이면 다음 새 라인) */
-function followingLine(id) {
-  if (session.kind !== 'learn' && session.kind !== 'view') return null;
-  const ids = allIds();
-  const after = ids.slice(ids.indexOf(id) + 1);
-  return (session.kind === 'learn' ? after.find(srs.isNew) : after[0]) || null;
 }
 
 function summary() {
@@ -393,7 +375,7 @@ function onKey(e) {
   if (!['ArrowRight', 'ArrowLeft', ' '].includes(k)) return;
   let handled = trainer.key(k);
   if (!handled && k !== 'ArrowLeft') {
-    const btn = app.querySelector('.result [data-a=next], .result [data-a=follow], .result [data-a=done]');
+    const btn = app.querySelector('.result [data-a=next], .result [data-a=done]');
     if (btn) { btn.click(); handled = true; }
   }
   if (handled) e.preventDefault();
