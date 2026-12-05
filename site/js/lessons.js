@@ -59,7 +59,10 @@ export function renderIdea(app, L, ideaId, EG, startEndgame) {
   const idea = L.ideas.find((i) => i.id === ideaId);
   if (!idea) { location.hash = '#/learn'; return; }
   const ls = L.lessons.filter((l) => l.ideas.includes(ideaId) && l.ideas.length < 6);
-  const pids = ls.flatMap(practiceOf).filter((p) => EG?.positions[p]);
+  // 레슨 연습 + 이론·실전 포지션 중 이 아이디어가 붙은 것 (같은 아이디어를 여러 재료에서 반복)
+  const pids = [...new Set([...ls.flatMap(practiceOf),
+    ...Object.entries(EG?.positions || {}).filter(([, p]) => (p.ideas || []).includes(ideaId)).map(([k]) => k)])]
+    .filter((p) => EG?.positions[p]);
   app.onclick = null;
   app.innerHTML = `
     <article class="lesson">
@@ -71,13 +74,14 @@ export function renderIdea(app, L, ideaId, EG, startEndgame) {
       <p class="small muted">같은 아이디어가 재료만 바꿔 다시 나옵니다. 순서대로 보면서 "여기서는 이 아이디어가 어떻게 쓰이나"를 말해 봅니다.</p>
       <div class="lesson-list">${ls.map((l) => card(L, l)).join('')}</div>
       <div class="row gap lesson-nav">
-        <button class="btn primary" data-a="mix" ${pids.length ? '' : 'disabled'}>이 아이디어 연습 ${pids.length}개 섞어서</button>
+        <button class="btn primary" data-a="mix" ${pids.length ? '' : 'disabled'}>이 아이디어 연습 섞어서 (10개)</button>
+        <span class="small muted">전체 ${pids.length}개 중 무작위 10개: 레슨 연습 + 이론·실전 포지션</span>
       </div>
       <p class="small muted">섞어서 두면 어느 레슨의 포지션인지 모르는 채로 아이디어를 꺼내 써야 합니다. 이것이 개념을 새기는 가장 좋은 방법입니다.</p>
     </article>`;
   app.onclick = (e) => {
     if (e.target.closest('button')?.dataset.a === 'mix') {
-      const mixed = [...pids].sort(() => Math.random() - 0.5);
+      const mixed = [...pids].sort(() => Math.random() - 0.5).slice(0, 10);
       startEndgame(mixed);
     }
   };

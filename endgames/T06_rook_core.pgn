@@ -1,4 +1,5 @@
 [Event "T6-1: 루세나 — 다리 놓기"]
+[Ideas "B, R, K"]
 [Module "T6"]
 [Goal "win"]
 [Topic "루세나"]
@@ -10,6 +11,7 @@
 { 체크로 상대 킹을 한 줄 더 밀어내고, 룩을 4랭크로 올려 다리를 놓는다. 킹이 나오면 룩이 체크를 막는다. } *
 
 [Event "T6-2: 필리도르 — 3랭크 수비"]
+[Ideas "F, R, K"]
 [Module "T6"]
 [Goal "draw"]
 [Side "b"]

@@ -23,6 +23,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "endgames"
 OUT = ROOT / "site" / "data" / "endgames.json"
 
+# 모듈별 기본 핵심 아이디어 (endgames/lessons/_ideas.md). PGN의 [Ideas "O, K"] 태그가 있으면 그것을 쓴다.
+MODULE_IDEAS = {"T1": "K", "T2": "O, K", "T3": "O, K, P", "T4": "P, F", "T5": "K, B, P", "T6": "B, R, F",
+                "T7": "K, F", "T8": "O, K, P", "T9": "R, K, P", "T10": "K, P, F"}
+
 MODULES = {
     "T1": "기본 메이트", "T2": "킹과 대립", "T3": "킹+폰 대 킹", "T4": "마이너 대 폰", "T5": "룩 대 폰",
     "T6": "룩 엔드게임 핵심", "T7": "퀸 대 폰", "T8": "폰 엔드게임 심화", "T9": "룩 엔드게임 심화",
@@ -61,6 +65,7 @@ def main() -> int:
                     "name": h.get("Event", ""), "module": module, "fen": b.fen(), "goal": goal, "side": side,
                     "topic": h.get("Topic", ""), "source": h.get("Source", ""),
                     "method": (g.comment or "").strip(), "pieces": chess.popcount(b.occupied),
+                    "ideas": [x.strip() for x in h.get("Ideas", MODULE_IDEAS.get(module, "")).split(",") if x.strip()],
                 }
     # 지식 레슨의 연습 포지션 (모듈 = 레슨 id)
     lessons, lerr = all_lessons()
@@ -73,7 +78,7 @@ def main() -> int:
                 errors.append(f"{l['file']}: {seen[key]}와 같은 포지션·목표")
                 continue
             seen[key] = l["file"]
-            positions[pid] = p
+            positions[pid] = {**p, "ideas": l["ideas"]}
     for e in errors:
         print("[오류]", e)
     if errors:
