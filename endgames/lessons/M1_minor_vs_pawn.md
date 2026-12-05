@@ -41,6 +41,7 @@ sources: Silman Part 3 「Minor Piece vs. a Lone Pawn」 | de la Villa 「Knight
 
 - **P 통과폰을 막기**: 폰 앞 칸이 막는 자리다. 킹이든 나이트든 비숍이든 같다.
 - **D1 요새**: 잘못된 색 비숍과 룩 폰.
+- **N1 나이트로 막기, N2 서로 지키는 폰**: 폰이 둘 이상일 때의 나이트 수비(블록, 체크로 템포, 포크, 뒤 폰 먹기).
 
 ```practice
 [FEN "K7/8/8/8/5N2/2p5/3k4/8 w - - 0 1"]
