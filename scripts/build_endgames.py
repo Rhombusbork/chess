@@ -36,6 +36,10 @@ MODULES = {
 
 def main() -> int:
     errors, positions, seen = [], {}, {}
+    # 지식 레슨 먼저 읽는다: PGN 포지션의 [Lesson "M1, N1"] 태그(이 포지션을 두기 전에 읽을 이론)를 검사하려고
+    lessons, lerr = all_lessons()
+    errors += lerr
+    lesson_ids = {l["id"] for l in lessons}
     for path in sorted(SRC.rglob("*.pgn")):
         with path.open(encoding="utf-8") as f:
             k = 0
@@ -61,15 +65,18 @@ def main() -> int:
                 seen[key] = where
                 pid = "eg-" + hashlib.sha1(key.encode()).hexdigest()[:10]
                 module = h.get("Module", "T11")
+                lesson_tags = [x.strip() for x in h.get("Lesson", "").split(",") if x.strip()]
+                for x in lesson_tags:
+                    if x not in lesson_ids:
+                        errors.append(f"{where}: Lesson 태그의 레슨 {x}가 없음")
                 positions[pid] = {
                     "name": h.get("Event", ""), "module": module, "fen": b.fen(), "goal": goal, "side": side,
                     "topic": h.get("Topic", ""), "source": h.get("Source", ""),
                     "method": (g.comment or "").strip(), "pieces": chess.popcount(b.occupied),
                     "ideas": [x.strip() for x in h.get("Ideas", MODULE_IDEAS.get(module, "")).split(",") if x.strip()],
+                    "lessons": lesson_tags,
                 }
     # 지식 레슨의 연습 포지션 (모듈 = 레슨 id)
-    lessons, lerr = all_lessons()
-    errors += lerr
     for l in lessons:
         MODULES[l["id"]] = l["title"]
         for pid, p in l["practice"].items():
@@ -78,7 +85,7 @@ def main() -> int:
                 errors.append(f"{l['file']}: {seen[key]}와 같은 포지션·목표")
                 continue
             seen[key] = l["file"]
-            positions[pid] = {**p, "ideas": l["ideas"]}
+            positions[pid] = {**p, "ideas": l["ideas"], "lessons": [l["id"]]}
     for e in errors:
         print("[오류]", e)
     if errors:

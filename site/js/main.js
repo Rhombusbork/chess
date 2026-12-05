@@ -36,7 +36,7 @@ function route() {
   if (page === 'practice' && session) return renderPractice();
   session = null;
   if (page === 'eg-practice' && egIds && EG) {
-    egCleanup = renderEndgamePractice(app, EG, egIds, () => { location.hash = egBack; });
+    egCleanup = renderEndgamePractice(app, EG, egIds, () => { location.hash = egBack; }, LS);
     return;
   }
   egIds = null;
@@ -64,7 +64,7 @@ function renderEndgameRoute(id) {
     return;
   }
   if (id && EG.positions[id]) return startEndgame([id]);
-  renderEndgameHome(app, EG, startEndgame);
+  renderEndgameHome(app, EG, startEndgame, LS);
 }
 
 // ── 엔드게임 지식 ──

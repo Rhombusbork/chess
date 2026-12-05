@@ -88,9 +88,31 @@ function stageText(id) {
   return `${r.stage}단계 · ${isDue(id) ? '<b class="due">복습 필요</b>' : relTime(r.due)}`;
 }
 
+// ── 테마 = 지식 레슨: 모든 포지션은 먼저 읽을 이론(레슨)에 연결된다 ──
+const lessonRead = (id) => !!store.lessons?.[id]?.read;
+/** 레슨 순서대로 [{ lesson, pids }], 레슨이 없는 포지션은 모듈별로 뒤에 붙인다 */
+export function themesOf(DATA, LS) {
+  const out = [], used = new Set();
+  for (const l of LS?.lessons || []) {
+    const pids = Object.keys(DATA.positions).filter((pid) => DATA.positions[pid].lessons?.[0] === l.id);
+    // 레슨 자체 연습(책 포지션)을 먼저, 실전·내 대국을 뒤에
+    pids.sort((a, b) => (DATA.positions[a].module === l.id ? 0 : 1) - (DATA.positions[b].module === l.id ? 0 : 1));
+    pids.forEach((x) => used.add(x));
+    if (pids.length) out.push({ lesson: l, pids });
+  }
+  for (const m of DATA.modules) {
+    const pids = m.positions.filter((x) => !used.has(x));
+    if (pids.length) out.push({ lesson: null, module: m, pids });
+  }
+  return out;
+}
+/** 이 포지션을 두기 전에 읽을 레슨 중 아직 안 읽은 것 */
+const unreadLesson = (p, LS) => (p.lessons || []).map((id) => LS?.lessons.find((l) => l.id === id)).find((l) => l && !lessonRead(l.id));
+
 // ── 목록 화면 ──
-export function renderEndgameHome(app, DATA, start) {
-  const ids = DATA.modules.flatMap((m) => m.positions);
+export function renderEndgameHome(app, DATA, start, LS) {
+  const themes = themesOf(DATA, LS);
+  const ids = themes.flatMap((t) => t.pids);
   const due = ids.filter((id) => isDue(id));
   const fresh = fromCursor(ids, 'endgame', (id) => !egRec(id)); // 마지막으로 둔 포지션 바로 다음부터
   const s = store.settings;
@@ -112,17 +134,26 @@ export function renderEndgameHome(app, DATA, start) {
       </select></label>
       <label>비기기 목표: 이만큼 버티면 성공 (내 수) <input type="number" name="egHold" min="5" max="100" value="${s.egHold}"></label>
     </form>
-    ${DATA.modules.map((m) => `
+    <p class="small">테마마다 <b>이론(지식 레슨)을 먼저 읽고</b> 그 테마의 포지션을 둡니다. 책 포지션으로 원리를 확인한 뒤, 사람들이 실제로 틀린 실전 포지션에 적용합니다.
+      이론을 읽지 않은 테마의 포지션을 열면 이론 화면이 먼저 나옵니다.</p>
+    ${themes.map((t, k) => {
+      const l = t.lesson, read = l && lessonRead(l.id);
+      return `
       <details class="chapter" open>
-        <summary><b>${esc(m.id)} ${esc(m.name)}</b> <span class="muted small">${m.positions.length}개</span>
-          <button class="btn small" data-a="module" data-m="${esc(m.id)}">모듈 연습</button></summary>
-        <ul class="lines">${m.positions.map((id) => {
+        <summary><b>${l ? `${esc(l.id)} · ${esc(l.title)}` : `${esc(t.module.id)} ${esc(t.module.name)} <span class="muted small">(이론 연결 전)</span>`}</b>
+          <span class="muted small">${t.pids.length}개</span>
+          ${l ? (read ? '<span class="small muted">이론 읽음 ✓</span>' : '<span class="small due">이론 먼저</span>') : ''}
+          ${l ? `<a class="btn small${read ? '' : ' primary'}" href="#/learn/${esc(l.id)}">이론 읽기</a>` : ''}
+          <button class="btn small${l && !read ? '' : ' primary'}" data-a="theme" data-k="${k}">이 테마 연습</button></summary>
+        ${l ? `<p class="small muted rule-line">${esc(l.rule)}</p>` : ''}
+        <ul class="lines">${t.pids.map((id) => {
           const p = DATA.positions[id];
           return `<li><a href="#/endgame/${id}">${esc(p.name)}</a>
             <span class="badge ${p.goal === 'win' ? 's-A' : 's-C'}">${p.side === 'w' ? '백' : '흑'} · ${GOAL_TEXT[p.goal]}</span>
             <span class="small st">${stageText(id)}</span></li>`;
         }).join('')}</ul>
-      </details>`).join('')}
+      </details>`;
+    }).join('')}
     <p class="muted small foot">데이터 빌드: ${esc(DATA.generated)} · 포지션 ${ids.length}개</p>`;
   app.querySelector('.eg-opts').onchange = (e) => {
     const t = e.target;
@@ -134,29 +165,31 @@ export function renderEndgameHome(app, DATA, start) {
     if (!b) return;
     if (b.dataset.a === 'due') start(due);
     if (b.dataset.a === 'fresh') start(fresh);
-    if (b.dataset.a === 'module') start(DATA.modules.find((m) => m.id === b.dataset.m).positions);
+    if (b.dataset.a === 'theme') start(themes[+b.dataset.k].pids);
   };
 }
 
 // ── 연습 화면 ──
-export function renderEndgamePractice(app, DATA, ids, onExit) {
+export function renderEndgamePractice(app, DATA, ids, onExit, LS) {
   let i = 0;
   const results = [];
   ids = [...ids];
-  const order = DATA.modules.flatMap((m) => m.positions);
+  const order = themesOf(DATA, LS).flatMap((t) => t.pids);
   app.onclick = null;
   app.innerHTML = `
     <div class="practice">
       <div class="board-col">
         <div class="session-bar"><b>엔드게임</b><span id="sess-n" class="muted small"></span>
           <a href="#/endgame" class="small">그만하기</a></div>
+        <div id="gate" hidden></div>
         <div class="board-wrap"><div id="board" class="cg-wrap"></div></div>
         <div id="status" class="status"></div>
         <div id="controls" class="controls"></div>
       </div>
       <aside class="panel">
         <div class="line-head"><div id="line-name"></div><div id="badges"></div></div>
-        <div id="comment" class="comment"><div class="c-head">방법</div><div class="c-body"></div></div>
+        <div id="theory" class="comment theory"></div>
+        <div id="comment" class="comment"><div class="c-head">이 포지션에서</div><div class="c-body"></div></div>
         <div id="info" class="small muted"></div>
         <ol id="log" class="log"></ol>
         <div id="result"></div>
@@ -173,7 +206,48 @@ export function renderEndgamePractice(app, DATA, ids, onExit) {
     $('badges').innerHTML = `<span class="badge ${p.goal === 'win' ? 's-A' : 's-C'}">${p.side === 'w' ? '백' : '흑'}으로 ${GOAL_TEXT[p.goal]}</span> <span class="small muted">${esc(p.topic)}</span>`;
     $('comment').querySelector('.c-body').textContent = p.method || '—';
     $('result').innerHTML = '';
+    const ls = (p.lessons || []).map((x) => LS?.lessons.find((l) => l.id === x)).filter(Boolean);
+    $('theory').innerHTML = ls.length ? `<div class="c-head">이론</div>${ls.map((l) => `
+      <div><a href="#/learn/${esc(l.id)}"><b>${esc(l.id)} · ${esc(l.title)}</b></a><div class="small">${esc(l.rule)}</div></div>`).join('')}` : '';
+    $('theory').hidden = !ls.length;
+    const unread = unreadLesson(p, LS);
+    if (unread) return gate(unread, () => t.load(id, p));
     t.load(id, p);
+  }
+
+  /** 이론 먼저: 안 읽은 레슨의 이론 부분(첫 예시 보드 전까지)을 보여 주고, 읽었다고 하면 연습을 시작한다 */
+  function gate(l, go) {
+    t.halt();
+    let theory = '';
+    for (const b of l.blocks) { if (b.type !== 'html') break; theory += b.html; }
+    theory = theory.split(/<h3>예시/)[0]; // 예시 보드의 머리말은 레슨 전체에서 본다
+    $('status').textContent = '';
+    $('status').className = 'status';
+    $('controls').innerHTML = '';
+    const wrap = app.querySelector('.board-wrap');
+    wrap.hidden = true;
+    $('gate').hidden = false;
+    $('gate').innerHTML = `
+      <div class="gate">
+        <div class="c-head">이론 먼저 · ${esc(l.id)}</div>
+        <h3>${esc(l.title)}</h3>
+        <div class="rule"><span class="c-head">한 줄 규칙</span><div>${esc(l.rule)}</div></div>
+        <div class="lesson-text">${theory}</div>
+        <p class="small muted">예시 보드(테이블베이스로 검증한 수순)는 레슨 전체에 있습니다.</p>
+        <div class="row gap">
+          <a class="btn" href="#/learn/${esc(l.id)}">레슨 전체 보기 (예시 보드)</a>
+          <button class="btn primary" data-a="gate-ok">이론을 읽었습니다 → 연습 시작</button>
+        </div>
+      </div>`;
+    $('gate').querySelector('[data-a="gate-ok"]').onclick = () => {
+      store.lessons[l.id] = { ...(store.lessons[l.id] || {}), read: Date.now() };
+      save();
+      $('gate').hidden = true;
+      $('gate').innerHTML = '';
+      wrap.hidden = false;
+      go();
+    };
+    window.scrollTo(0, 0);
   }
 
   function finished({ id, success, mistakes, myMoves, startDist, reason }) {
@@ -236,6 +310,15 @@ class EndgameTrainer {
   }
 
   destroy() { this.token++; this.cg.destroy(); }
+
+  /** 이론 화면을 보여 주는 동안 보드를 멈춘다 */
+  halt() {
+    this.token++;
+    this.done = true;
+    this.el.log.innerHTML = '';
+    this.el.info.textContent = '';
+    this.cg.set({ lastMove: undefined, movable: { color: undefined, dests: new Map() }, drawable: { autoShapes: [] } });
+  }
 
   async load(id, p) {
     this.token++;

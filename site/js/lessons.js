@@ -147,6 +147,10 @@ export function renderLesson(app, L, id, EG, startEndgame) {
   if (!l) { location.hash = '#/learn'; return () => {}; }
   const prev = L.lessons[i - 1], next = L.lessons[i + 1];
   const practiceIds = practiceOf(l);
+  // 이 레슨을 이론으로 삼는 실전·내 대국 포지션 (엔드게임 데이터의 lessons 태그)
+  const related = Object.entries(EG?.positions || {})
+    .filter(([pid, p]) => (p.lessons || []).includes(l.id) && !practiceIds.includes(pid)).map(([pid]) => pid);
+  const allIds = [...practiceIds.filter((p) => EG?.positions[p]), ...related];
   app.onclick = null;
   app.innerHTML = `
     <article class="lesson">
@@ -165,11 +169,19 @@ export function renderLesson(app, L, id, EG, startEndgame) {
           <button class="btn primary small" data-practice="${esc(b.id)}" ${ok ? '' : 'disabled title="엔드게임 데이터에 없음"'}>테이블베이스 상대로 둬 보기</button>
         </div>`;
       }).join('')}
+      ${related.length ? `<h3>이 이론을 쓰는 실전 포지션 (${related.length})</h3>
+        <p class="small muted">위의 원리를 실제 대국 포지션에 적용합니다. 사람들이 실제로 결과를 놓친 포지션입니다.</p>
+        <ul class="lines">${related.map((pid) => {
+          const p = EG.positions[pid];
+          return `<li><a href="#/endgame/${esc(pid)}">${esc(p.name)}</a>
+            <span class="badge ${p.goal === 'win' ? 's-A' : 's-C'}">${p.side === 'w' ? '백' : '흑'}으로 ${GOAL_TEXT[p.goal]}</span>
+            <div class="small muted">${esc(p.method)}</div></li>`;
+        }).join('')}</ul>` : ''}
       ${l.sources.length ? `<div class="sources small muted"><b>출처</b><ul>${l.sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
       <div class="row gap lesson-nav">
         ${prev ? `<a class="btn" href="#/learn/${esc(prev.id)}">← ${esc(prev.id)}</a>` : '<span></span>'}
         <button class="btn${readMark(l.id) ? '' : ' primary'}" data-a="read">${readMark(l.id) ? '읽음 ✓ (취소)' : '다 읽음'}</button>
-        ${practiceIds.length > 1 ? `<button class="btn" data-a="all">연습 ${practiceIds.length}개 모두</button>` : ''}
+        ${allIds.length > 1 ? `<button class="btn" data-a="all">이 테마 연습 ${allIds.length}개 모두</button>` : ''}
         ${next ? `<a class="btn${readMark(l.id) ? ' primary' : ''}" data-next href="#/learn/${esc(next.id)}">다음: ${esc(next.id)} →</a>` : '<span></span>'}
       </div>
     </article>`;
@@ -179,7 +191,11 @@ export function renderLesson(app, L, id, EG, startEndgame) {
     const b = e.target.closest('button');
     if (!b || b.closest('.lesson-board')) return;
     if (b.dataset.practice) startEndgame([b.dataset.practice]);
-    if (b.dataset.a === 'all') startEndgame(practiceIds.filter((p) => EG?.positions[p]));
+    if (b.dataset.a === 'all') {
+      store.lessons[l.id] = { ...(store.lessons[l.id] || {}), read: store.lessons[l.id]?.read || Date.now() };
+      save();
+      startEndgame(allIds);
+    }
     if (b.dataset.a === 'read') {
       if (readMark(l.id)) delete store.lessons[l.id];
       else { store.lessons[l.id] = { read: Date.now() }; setCursor('lesson', l.id); }

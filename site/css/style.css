@@ -170,3 +170,10 @@ coords { font-size: 10px; }
 .idea-card:hover { border-color: var(--accent); }
 .idea-sym { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 8px; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font-weight: 800; }
 .idea-sym.inline { display: inline-grid; vertical-align: middle; margin-right: .3rem; }
+
+/* 엔드게임: 이론 먼저 */
+.theory > div + div { margin-top: .4rem; }
+.gate { border: 2px solid var(--accent); border-radius: 10px; padding: .8rem 1rem; background: var(--card); }
+.gate h3 { margin: .2rem 0 .4rem; }
+.gate .lesson-text { max-height: 70vh; overflow-y: auto; }
+.rule-line { margin: .2rem 0 .4rem 1rem; }
