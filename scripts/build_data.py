@@ -6,6 +6,10 @@
                    레퍼토리 모순(같은 코스, 같은 포지션, 내 차례인데 라인마다 다른 수)
   경고: 같은 수순의 중복 라인 / 주석 없는 내 수 / Structure 태그 누락
 
+대안 정답: 내 수의 주석에 [%alt Nh6 f5]처럼 쓰면 그 수들도 정답으로 받는다.
+  트레이너는 대안 수를 받아 준 뒤 메인 수로 라인을 이어간다. 대안 수는 합법수여야 하고
+  메인 수와 같으면 안 된다(오류). 상대 수에 쓰면 오류.
+
 사용법:
   python3 scripts/build_data.py                       # 기본 경로
   python3 scripts/build_data.py --src DIR --out FILE  # 테스트용
@@ -57,8 +61,15 @@ def line_id(course: str, ucis: list[str]) -> str:
     return f"{course.split('_')[-1]}-{h[:10]}"
 
 
+ALT_RE = re.compile(r"\[%alt\s+([^\]]*)\]")
+
+
 def clean_comment(text: str) -> str:
-    return re.sub(r"\s+", " ", text or "").strip()
+    return re.sub(r"\s+", " ", ALT_RE.sub("", text or "")).strip()
+
+
+def alt_sans(text: str) -> list[str]:
+    return [t for m in ALT_RE.finditer(text or "") for t in m.group(1).split()]
 
 
 def chapter_name_from_file(stem: str) -> str:
@@ -124,6 +135,24 @@ def parse_file(path: Path, course: str, color: str, rep: Report):
                 before = pos_key(board)
                 san = board.san(move)
                 num = f"{board.fullmove_number}{'.' if board.turn == chess.WHITE else '...'}"
+                alts = []
+                for a in alt_sans(child.comment):
+                    try:
+                        am = board.parse_san(a)
+                    except ValueError:
+                        rep.error(where, f"{num}{san}: 대안 수 {a}가 합법수가 아님")
+                        bad = True
+                        continue
+                    if not mine:
+                        rep.error(where, f"{num}{san}: 상대 수에는 대안 정답을 쓸 수 없음")
+                        bad = True
+                    elif am == move:
+                        rep.error(where, f"{num}{san}: 대안 수 {a}가 메인 수와 같음")
+                        bad = True
+                    else:
+                        alts.append({"san": board.san(am), "uci": am.uci()})
+                if bad:
+                    break
                 board.push(move)
                 comment = clean_comment(child.comment)
                 moves.append({
@@ -135,6 +164,8 @@ def parse_file(path: Path, course: str, color: str, rep: Report):
                     "mine": mine,
                     "_before": before,
                 })
+                if alts:
+                    moves[-1]["alts"] = alts
                 node = child
             if bad:
                 continue

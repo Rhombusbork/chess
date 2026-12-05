@@ -13,5 +13,6 @@ expect() { # expect <0|1> <src>
 expect 0 repertoire
 expect 1 scripts/tests/fixtures/bad
 expect 1 scripts/tests/fixtures/illegal
+expect 1 scripts/tests/fixtures/badalt
 rm -rf "$OUT"
 exit $fail

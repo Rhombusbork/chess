@@ -6,6 +6,14 @@ import { recordMistake } from './srs.js';
 
 const COLOR = { w: 'white', b: 'black' };
 export const posKey = (fen) => fen.split(' ').slice(0, 4).join(' ');
+const matches = (uci, orig, dest) => orig === uci.slice(0, 2) && dest === uci.slice(2, 4);
+// 주석 뒤에 대안 정답을 붙인다
+const withAlts = (m) => {
+  if (!m.alts?.length) return m.comment || '';
+  const dots = m.num.endsWith('...') ? '…' : '';
+  const alt = `(대안 정답: ${m.alts.map((a) => dots + a.san).join(', ')})`;
+  return m.comment ? `${m.comment} ${alt}` : alt;
+};
 
 function destsOf(chess) {
   const dests = new Map();
@@ -77,6 +85,7 @@ export class LineTrainer {
     this.mistakes = 0;
     this.plyMistakes = 0;
     this.finished = false;
+    this.busy = false; // 대안 정답을 메인 수로 바꾸는 동안 입력을 막는다
     this.el.log.innerHTML = '';
     this.setComment('', '');
     this.cg.set({
@@ -104,7 +113,7 @@ export class LineTrainer {
     this.chess.move(m.uci.length > 4 ? { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] } : { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4) });
     this.idx++;
     this.logMove(m);
-    if (show) this.setComment(m.num + m.san, m.comment);
+    if (show) this.setComment(m.num + m.san, withAlts(m));
   }
 
   sync(movable = false) {
@@ -131,7 +140,7 @@ export class LineTrainer {
     li.className = m.mine ? 'mine' : 'theirs';
     li.innerHTML = `<b></b> <span></span>`;
     li.querySelector('b').textContent = m.num + m.san;
-    li.querySelector('span').textContent = m.comment || '';
+    li.querySelector('span').textContent = withAlts(m);
     this.el.log.appendChild(li);
     this.el.log.scrollTop = this.el.log.scrollHeight; // 페이지 전체는 스크롤하지 않는다
   }
@@ -192,7 +201,7 @@ export class LineTrainer {
     this.el.log.innerHTML = '';
     for (let i = 0; i < target; i++) this.apply(this.line.moves[i], false);
     const m = this.line.moves[target - 1];
-    m ? this.setComment(m.num + m.san, m.comment) : this.setComment('', '');
+    m ? this.setComment(m.num + m.san, withAlts(m)) : this.setComment('', '');
     this.sync();
     this.updateShowButtons();
   }
@@ -236,11 +245,30 @@ export class LineTrainer {
   }
 
   userMove(orig, dest) {
-    if (this.mode !== 'test' || this.finished) return;
+    if (this.mode !== 'test' || this.finished || this.busy) return;
     const m = this.line.moves[this.idx];
     if (!m) return;
-    const want = m.uci;
-    if (orig === want.slice(0, 2) && dest === want.slice(2, 4)) {
+    const alt = m.alts?.find((a) => matches(a.uci, orig, dest));
+    if (alt) {
+      // 대안 정답: 맞은 것으로 치고, 잠깐 보여 준 뒤 메인 수로 바꿔 라인을 이어간다
+      this.busy = true;
+      this.cg.setAutoShapes([{ orig: m.uci.slice(0, 2), dest: m.uci.slice(2, 4), brush: 'blue' }]);
+      this.cg.set({ movable: { color: undefined, dests: new Map() } });
+      beep('move');
+      const dots = m.num.endsWith('...') ? '…' : '';
+      this.status(`좋은 수! ${dots}${alt.san}도 정답입니다. 이 라인은 ${dots}${m.san}로 이어갑니다.`, 'ok');
+      const tok = this.token;
+      this.timer = setTimeout(() => {
+        if (tok !== this.token) return;
+        this.busy = false;
+        this.cg.setAutoShapes([]);
+        this.cg.set({ highlight: { custom: new Map() } });
+        this.apply(m);
+        this.step();
+      }, 1800);
+      return;
+    }
+    if (matches(m.uci, orig, dest)) {
       this.cg.setAutoShapes([]);
       this.cg.set({ highlight: { custom: new Map() } });
       this.apply(m);
@@ -274,7 +302,7 @@ export class LineTrainer {
   }
 
   giveUp() {
-    if (this.finished || this.chess.turn() !== this.my) return;
+    if (this.finished || this.busy || this.chess.turn() !== this.my) return;
     const m = this.line.moves[this.idx];
     if (this.plyMistakes < 2) {
       this.mistakes++;
