@@ -18,7 +18,7 @@ function empty() {
     mistakes: {},   // posKey → { count, lineId, ply, last, san }
     endgames: {},   // 엔드게임 포지션 id → { stage, due, introduced, reviews, lapses, last }
     lessons: {},    // 엔드게임 지식 레슨 id → { read }
-    cursor: {},     // 순서대로 학습할 때 마지막 위치: { opening, endgame, lesson } → id
+    cursor: {},     // 순서대로 학습할 때 마지막 위치: { opening, endgame, lesson } → id, last → 최근 분야
     settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -71,8 +71,17 @@ export function setSetting(k, v) {
 /** 순서 학습의 마지막 위치를 기록한다. 내비게이션 정보라 기록 안 함 모드에서도 저장한다. */
 export function setCursor(kind, id) {
   state.cursor[kind] = id;
+  state.cursor.last = kind === 'opening' ? 'opening' : 'endgame';
   save();
 }
+
+/** 가장 최근에 공부한 분야: 'opening' | 'endgame' (레슨도 엔드게임으로 친다) */
+export function touchStudy(area) {
+  if (state.cursor.last === area) return;
+  state.cursor.last = area;
+  save();
+}
+export const lastStudy = () => state.cursor.last || 'opening';
 
 /** 순서 목록에서 cursor 바로 다음부터 한 바퀴 돌며 ok를 만족하는 id들 (cursor 없으면 처음부터) */
 export function fromCursor(ids, kind, ok = () => true) {

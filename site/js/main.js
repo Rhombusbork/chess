@@ -1,8 +1,8 @@
 // 화면 전환, 대시보드, 코스 탐색, 드릴, 설정
-import { store, setSetting, setCursor, fromCursor, exportJSON, importJSON, resetAll, pruneLines } from './storage.js';
+import { store, setSetting, setCursor, fromCursor, touchStudy, lastStudy, exportJSON, importJSON, resetAll, pruneLines } from './storage.js';
 import * as srs from './srs.js';
 import { LineTrainer } from './trainer.js';
-import { renderEndgameHome, renderEndgamePractice } from './endgame.js';
+import { renderEndgameHome, renderEndgamePractice, freshEndgames } from './endgame.js';
 import { renderLessonHome, renderLesson, renderIdea } from './lessons.js';
 
 const app = document.getElementById('app');
@@ -36,6 +36,7 @@ function route() {
   if (page === 'practice' && session) return renderPractice();
   session = null;
   if (page === 'eg-practice' && egIds && EG) {
+    touchStudy('endgame');
     egCleanup = renderEndgamePractice(app, EG, egIds, () => { location.hash = egBack; }, LS);
     return;
   }
@@ -74,6 +75,7 @@ function renderLearnRoute(id) {
     return;
   }
   if (!id) return renderLessonHome(app, LS);
+  touchStudy('endgame');
   egBack = '#/learn/' + encodeURIComponent(id);
   if (id.startsWith('idea-')) return renderIdea(app, LS, id.slice(5), EG, startEndgame);
   egCleanup = renderLesson(app, LS, id, EG, startEndgame);
@@ -89,6 +91,9 @@ function renderDashboard() {
   const learnN = Math.min(quota, fresh.length);
   const nextDue = ids.map(srs.rec).filter((r) => r && r.due > now).sort((a, b) => a.due - b.due)[0];
   const top = srs.topMistakes(DATA.lines);
+  // 최근에 엔드게임을 공부했으면 새로 배울 자리에 이어서 할 엔드게임을 보여 준다
+  const egFresh = EG && lastStudy() === 'endgame' ? freshEndgames(EG, LS) : [];
+  const egNext = egFresh.length > 0;
 
   app.innerHTML = `
     ${srs.recording() ? '' : `<p class="banner">기록 안 함 모드입니다. 학습·복습을 해도 복습 일정과 오답 기록이 바뀌지 않습니다. 저장하려면 오른쪽 위에서 <b>기록 켜기</b>를 누르세요.</p>`}
@@ -98,12 +103,17 @@ function renderDashboard() {
         <button class="btn primary" data-a="review" ${due.length ? '' : 'disabled'}>복습 시작</button>
         ${!due.length && nextDue ? `<p class="muted small">다음 복습: ${srs.relTime(nextDue.due)}</p>` : ''}
       </div>
-      <div class="card big">
+      ${egNext ? `<div class="card big">
+        <div class="num">${egFresh.length}</div><div>새로 배울 엔드게임</div>
+        <button class="btn" data-a="learn-eg">이어서 학습</button>
+        <p class="small">다음: <b>${esc(EG.positions[egFresh[0]].name)}</b></p>
+        <p class="muted small">최근에 엔드게임을 공부해서 엔드게임을 보여 줍니다 · <a href="#/endgame">엔드게임 목록</a></p>
+      </div>` : `<div class="card big">
         <div class="num">${learnN}</div><div>새로 배울 라인</div>
         <button class="btn" data-a="learn" ${learnN ? '' : 'disabled'}>학습 시작</button>
         ${fresh.length ? `<p class="small">다음: <b>${esc(DATA.lines[fresh[0]].name)}</b></p>` : ''}
         <p class="muted small">남은 새 라인 ${fresh.length}개 · 오늘 한도 ${store.settings.newPerDay - quota}/${store.settings.newPerDay}</p>
-      </div>
+      </div>`}
     </section>
     <h2>코스별 진행</h2>
     <section class="courses">${DATA.courses.map(courseProgress).join('')}</section>
@@ -120,6 +130,7 @@ function renderDashboard() {
     if (!b) return;
     if (b.dataset.a === 'review') startSession('review', due);
     if (b.dataset.a === 'learn') startSession('learn', fresh.slice(0, learnN));
+    if (b.dataset.a === 'learn-eg') { egBack = '#/'; startEndgame(egFresh); }
     if (b.dataset.a === 'mistake') {
       const m = store.mistakes[b.dataset.key];
       startSession('mistake', [m.lineId], { startPly: m.ply, key: b.dataset.key });
@@ -260,6 +271,7 @@ const KIND_TITLE = { review: '복습', learn: '학습', drill: '드릴', mistake
 
 function startSession(kind, ids, extra = {}) {
   if (!ids.length) return;
+  touchStudy('opening');
   session = { kind, ids, i: 0, results: [], ...extra };
   if (location.hash !== '#/practice') location.hash = '#/practice';
   else route();

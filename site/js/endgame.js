@@ -111,6 +111,11 @@ export function themesOf(DATA, LS) {
 /** 이 포지션을 두기 전에 읽을 레슨 중 아직 안 읽은 것 */
 const unreadLesson = (p, LS) => (p.lessons || []).map((id) => LS?.lessons.find((l) => l.id === id)).find((l) => l && !lessonRead(l.id));
 
+/** 다음에 새로 둘 엔드게임 포지션들 (테마 순서, 마지막으로 둔 포지션 바로 다음부터) */
+export function freshEndgames(DATA, LS) {
+  return fromCursor(themesOf(DATA, LS).flatMap((t) => t.pids), 'endgame', (id) => !egRec(id));
+}
+
 // ── 목록 화면 ──
 export function renderEndgameHome(app, DATA, start, LS) {
   const themes = themesOf(DATA, LS);
