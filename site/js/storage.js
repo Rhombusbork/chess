@@ -17,6 +17,7 @@ function empty() {
     lines: {},      // lineId → { stage, due, introduced, reviews, lapses, last }
     mistakes: {},   // posKey → { count, lineId, ply, last, san }
     endgames: {},   // 엔드게임 포지션 id → { stage, due, introduced, reviews, lapses, last }
+    lessons: {},    // 엔드게임 지식 레슨 id → { read }
     settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -42,6 +43,7 @@ function normalize(d) {
     lines: d.lines || {},
     mistakes: d.mistakes || {},
     endgames: d.endgames || {},
+    lessons: d.lessons || {},
     settings: { ...base.settings, ...(d.settings || {}) },
   };
 }
@@ -54,6 +56,7 @@ export const store = {
   get lines() { return state.lines; },
   get mistakes() { return state.mistakes; },
   get endgames() { return state.endgames; },
+  get lessons() { return state.lessons; },
   get settings() { return state.settings; },
 };
 

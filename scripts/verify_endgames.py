@@ -12,6 +12,7 @@ import chess.pgn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import human_eval as he  # noqa: E402
+from lessons_lib import practice_games  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 STM = {"win": 1, "cursed-win": 0, "draw": 0, "blessed-loss": 0, "loss": -1}
@@ -19,9 +20,17 @@ STM = {"win": 1, "cursed-win": 0, "draw": 0, "blessed-loss": 0, "loss": -1}
 
 def main() -> int:
     bad = total = 0
-    for path in sorted((ROOT / "endgames").rglob("*.pgn")):
-        with path.open(encoding="utf-8") as f:
-            while (g := chess.pgn.read_game(f)) is not None:
+    def games():
+        for path in sorted((ROOT / "endgames").rglob("*.pgn")):
+            with path.open(encoding="utf-8") as f:
+                while (g := chess.pgn.read_game(f)) is not None:
+                    yield path, g
+        for g in practice_games():
+            yield Path("lessons"), g
+
+    for path, g in games():
+        if True:
+            if True:
                 total += 1
                 b = g.board()
                 if not b.is_valid():

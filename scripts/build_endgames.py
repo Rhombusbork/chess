@@ -16,6 +16,9 @@ from pathlib import Path
 import chess
 import chess.pgn
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lessons_lib import all_lessons  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "endgames"
 OUT = ROOT / "site" / "data" / "endgames.json"
@@ -59,12 +62,24 @@ def main() -> int:
                     "topic": h.get("Topic", ""), "source": h.get("Source", ""),
                     "method": (g.comment or "").strip(), "pieces": chess.popcount(b.occupied),
                 }
+    # 지식 레슨의 연습 포지션 (모듈 = 레슨 id)
+    lessons, lerr = all_lessons()
+    errors += lerr
+    for l in lessons:
+        MODULES[l["id"]] = l["title"]
+        for pid, p in l["practice"].items():
+            key = f"{chess.Board(p['fen']).epd()}|{p['side']}|{p['goal']}"
+            if key in seen:
+                errors.append(f"{l['file']}: {seen[key]}와 같은 포지션·목표")
+                continue
+            seen[key] = l["file"]
+            positions[pid] = p
     for e in errors:
         print("[오류]", e)
     if errors:
         print(f"빌드 실패: 오류 {len(errors)}개")
         return 1
-    order = lambda m: (int(m[1:]) if m[1:].isdigit() else 99, m)  # noqa: E731
+    order = lambda m: ("TGD".find(m[0]) if m[0] in "TGD" else 9, int(m[1:]) if m[1:].isdigit() else 99, m)  # noqa: E731
     modules = []
     for m in sorted({p["module"] for p in positions.values()}, key=order):
         modules.append({"id": m, "name": MODULES.get(m, m),

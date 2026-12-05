@@ -3,6 +3,7 @@ import { store, setSetting, exportJSON, importJSON, resetAll } from './storage.j
 import * as srs from './srs.js';
 import { LineTrainer } from './trainer.js';
 import { renderEndgameHome, renderEndgamePractice } from './endgame.js';
+import { renderLessonHome, renderLesson } from './lessons.js';
 
 const app = document.getElementById('app');
 let DATA = null;          // lines.json
@@ -11,6 +12,8 @@ let session = null;       // 진행 중인 세션
 let EG = null;            // endgames.json (없으면 null)
 let egIds = null;         // 진행 중인 엔드게임 세션의 포지션 목록
 let egCleanup = null;     // 엔드게임 연습 화면 정리 함수
+let LS = null;            // lessons.json (없으면 null)
+let egBack = '#/endgame'; // 엔드게임 연습을 끝내면 돌아갈 곳
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const allIds = () => DATA.courses.flatMap((c) => c.chapters.flatMap((ch) => ch.lines));
@@ -33,11 +36,12 @@ function route() {
   if (page === 'practice' && session) return renderPractice();
   session = null;
   if (page === 'eg-practice' && egIds && EG) {
-    egCleanup = renderEndgamePractice(app, EG, egIds, () => { location.hash = '#/endgame'; });
+    egCleanup = renderEndgamePractice(app, EG, egIds, () => { location.hash = egBack; });
     return;
   }
   egIds = null;
-  if (page === 'endgame') return renderEndgameRoute(arg && decodeURIComponent(arg));
+  if (page === 'endgame') { egBack = '#/endgame'; return renderEndgameRoute(arg && decodeURIComponent(arg)); }
+  if (page === 'learn') return renderLearnRoute(arg && decodeURIComponent(arg));
   if (page === 'browse') return renderBrowse(arg && decodeURIComponent(arg));
   if (page === 'line' && DATA.lines[arg]) return startSession('view', [arg]);
   if (page === 'drill') return renderDrill();
@@ -61,6 +65,17 @@ function renderEndgameRoute(id) {
   }
   if (id && EG.positions[id]) return startEndgame([id]);
   renderEndgameHome(app, EG, startEndgame);
+}
+
+// ── 엔드게임 지식 ──
+function renderLearnRoute(id) {
+  if (!LS) {
+    app.innerHTML = '<p class="bad">data/lessons.json을 읽지 못했습니다. <code>python3 scripts/build_lessons.py</code>를 먼저 실행하세요.</p>';
+    return;
+  }
+  if (!id) return renderLessonHome(app, LS);
+  egBack = '#/learn/' + encodeURIComponent(id);
+  egCleanup = renderLesson(app, LS, id, EG, startEndgame);
 }
 
 // ── 대시보드 ──
@@ -380,6 +395,10 @@ async function init() {
     const r = await fetch('data/endgames.json', { cache: 'no-cache' });
     if (r.ok) EG = await r.json();
   } catch { /* 엔드게임 데이터가 없어도 오프닝 트레이너는 동작한다 */ }
+  try {
+    const r = await fetch('data/lessons.json', { cache: 'no-cache' });
+    if (r.ok) LS = await r.json();
+  } catch { /* 레슨 데이터가 없어도 나머지는 동작한다 */ }
   addEventListener('hashchange', route);
   document.getElementById('rec-toggle').onclick = () => {
     setSetting('record', !store.settings.record);

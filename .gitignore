@@ -5,3 +5,4 @@ site/data/lines.json
 .env.*
 .cache/
 site/data/endgames.json
+site/data/lessons.json
