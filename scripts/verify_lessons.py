@@ -18,7 +18,7 @@ import chess.engine
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import human_eval as he  # noqa: E402
-from lessons_lib import LESSONS, ROOT, BLOCK, read_game  # noqa: E402
+from lessons_lib import LESSONS, ROOT, BLOCK, read_game, lesson_paths  # noqa: E402
 
 eng = None
 
@@ -85,7 +85,7 @@ def check_board(text, depth, tol):
 
 
 def main(depth, tol, files):
-    paths = [Path(f) for f in files] if files else sorted(LESSONS.glob("*.md"))
+    paths = [Path(f) for f in files] if files else lesson_paths()
     bad = total = 0
     for path in paths:
         text = path.read_text(encoding="utf-8")

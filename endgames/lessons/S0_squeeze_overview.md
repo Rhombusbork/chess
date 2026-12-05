@@ -1,7 +1,7 @@
 ---
 id: S0
-order: 1
-group: 쥐어짜기 · 기본
+order: 39
+group: 쥐어짜기 · 이기는 쪽
 title: 쥐어짜기란 무엇인가
 rule: 이기는 포지션은 끝까지 이기고, 비기는 포지션은 상대에게 문제를 내고, 지는 포지션은 끝까지 버틴다.
 sources: Carlsen·Howell 『Grind Like a Grandmaster』 1장 (NIC 공식 샘플) | Shereshevsky 『The Shereshevsky Method』 2부 「Endgame Strategy」 (NIC 공식 샘플 목차) | Smerdon 『The Complete Chess Swindler』 (NIC 공식 샘플)

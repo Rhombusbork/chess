@@ -1,9 +1,10 @@
 ---
 id: G4
-order: 5
+order: 43
 group: 쥐어짜기 · 이기는 쪽
 title: 교환의 원칙 (이기는 엔드게임으로 갈아타기)
 rule: 앞선 쪽은 기물을 바꾸고 폰은 남긴다. 지키는 쪽은 폰을 바꾼다. 폰 엔드게임으로 바꾸기 전에는 끝까지 센다.
+ideas: P, O
 sources: Shereshevsky 『The Shereshevsky Method』 2부 「The problem of exchanging」 | Carlsen·Howell 『Grind Like a Grandmaster』 8장 「Transformation of advantage types」
 ---
 ## 핵심

@@ -1,9 +1,10 @@
 ---
 id: G2
-order: 3
+order: 41
 group: 쥐어짜기 · 이기는 쪽
 title: 두 약점의 원칙 (바깥 통과폰)
 rule: 약점 하나는 지킬 수 있다. 반대쪽에 두 번째 약점을 만들어 수비를 가른다.
+ideas: P, K
 sources: Shereshevsky 『The Shereshevsky Method』 2부 「The principle of two weaknesses」 | Silman Part 8 「The Principle of Two Weaknesses」
 ---
 ## 핵심

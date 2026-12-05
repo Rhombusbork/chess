@@ -1,9 +1,10 @@
 ---
 id: G3
-order: 4
+order: 42
 group: 쥐어짜기 · 이기는 쪽
 title: 서두르지 마라 (도식적 사고, 여분 템포)
 rule: 결정적인 수 전에 모든 기물을 최선의 칸에 둔다. 폰 수는 아껴 두면 템포가 된다.
+ideas: O
 sources: Shereshevsky 『The Shereshevsky Method』 2부 「Schematic thinking」, 「Do not hurry!」 | Silman Part 8 「Cat and Mouse」 | Carlsen·Howell 『Grind Like a Grandmaster』 7장 「Tiring out your opponent」
 ---
 ## 핵심

@@ -1,9 +1,10 @@
 ---
 id: D3
-order: 12
+order: 52
 group: 쥐어짜기 · 지키는 쪽
 title: 무승부로 단순화 (어디로 도망칠지 알기)
 rule: 지는 쪽은 "이론적으로 비기는 엔드게임" 목록을 머리에 넣고, 그곳으로 가는 교환을 찾는다.
+ideas: F
 sources: Smerdon 『The Complete Chess Swindler』 Part IV 「endgames」 | de la Villa 『100 Endgames You Must Know』 | Silman 『Complete Endgame Course』
 ---
 ## 핵심

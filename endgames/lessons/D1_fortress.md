@@ -1,9 +1,10 @@
 ---
 id: D1
-order: 10
+order: 50
 group: 쥐어짜기 · 지키는 쪽
 title: 요새 (재료가 적어도 비기는 진지)
 rule: 상대 킹이 들어올 칸을 막으면 재료가 적어도 비긴다. 요새가 보이면 그쪽으로 단순화한다.
+ideas: F
 sources: Smerdon 『The Complete Chess Swindler』 Part IV 「fortresses」 | Silman Part 6 「Fortresses in Bishop-up Endgames」 | de la Villa 『100 Endgames You Must Know』 「Bishop vs. Pawn」 등
 ---
 ## 핵심

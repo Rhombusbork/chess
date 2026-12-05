@@ -1,9 +1,10 @@
 ---
 id: R1
-order: 20
-group: 이론 지식 · 룩 엔드게임
+order: 22
+group: 기초 · 룩 엔드게임
 title: 룩 엔드게임 실전 지식 (룩 + 2폰 대 룩 + 1폰)
 rule: 룩은 통과폰 뒤에. 한쪽 날개만으로는 못 이기니 반대쪽에 두 번째 약점을 만든다. 공격 룩이 폰 앞에 서면 비긴다.
+ideas: R, P
 sources: Silman Part 5·6 「Rook Endings」 | de la Villa 「Rook + Pawn vs. Rook」, 「Rook + two Pawns vs. Rook」 | Shereshevsky 「The principle of two weaknesses」
 ---
 ## 왜 이 레슨이 먼저인가

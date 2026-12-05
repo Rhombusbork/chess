@@ -1,7 +1,7 @@
 // 엔드게임 지식 레슨 (data/lessons.json, 원본 endgames/lessons/*.md)
 // 책에서 배우는 원리 + 테이블베이스로 검증한 예시 보드 + 엔드게임 트레이너 연습 포지션
 import { Chessground } from '../vendor/chessground.min.js';
-import { store, save } from './storage.js';
+import { store, save, setCursor, fromCursor } from './storage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GOAL_TEXT = { win: '이기기', draw: '비기기' };
@@ -9,6 +9,20 @@ const GOAL_TEXT = { win: '이기기', draw: '비기기' };
 function readMark(id) {
   return store.lessons[id]?.read;
 }
+
+const chips = (L, ids) => (ids || []).map((x) => {
+  const idea = L.ideas.find((i) => i.id === x);
+  return idea ? `<a class="idea-chip" href="#/learn/idea-${esc(x)}" title="${esc(idea.rule)}"><b>${esc(x)}</b> ${esc(idea.name)}</a>` : '';
+}).join('');
+
+const card = (L, l) => `
+  <a class="lesson-card${readMark(l.id) ? ' read' : ''}" href="#/learn/${esc(l.id)}">
+    <div class="row"><b>${esc(l.id)} · ${esc(l.title)}</b>${readMark(l.id) ? '<span class="small muted">읽음 ✓</span>' : ''}</div>
+    <div class="small muted">${esc(l.rule)}</div>
+    ${l.ideas?.length && l.ideas.length < 6 ? `<div class="chips">${l.ideas.map((x) => `<span class="idea-dot">${esc(x)}</span>`).join('')}</div>` : ''}
+  </a>`;
+
+const practiceOf = (l) => l.blocks.filter((b) => b.type === 'practice').map((b) => b.id);
 
 export function renderLessonHome(app, L) {
   const groups = [];
@@ -18,22 +32,56 @@ export function renderLessonHome(app, L) {
     g.items.push(l);
   }
   const done = L.lessons.filter((l) => readMark(l.id)).length;
+  const nextId = fromCursor(L.lessons.map((l) => l.id), 'lesson', (id) => !readMark(id))[0];
+  const nextL = L.lessons.find((l) => l.id === nextId);
   app.onclick = null;
   app.innerHTML = `
     <h2>엔드게임 지식</h2>
-    <p class="muted small">책(Shereshevsky, Carlsen·Howell 『Grind Like a Grandmaster』, Smerdon 『Complete Chess Swindler』, Silman, de la Villa)에서 배우는 원리를 정리했습니다.
-      예시 수순은 모두 테이블베이스로 검증했고, 각 레슨 끝의 연습 포지션은 엔드게임 트레이너에서 바로 둘 수 있습니다.</p>
-    <p class="small">읽은 레슨 ${done} / ${L.lessons.length}</p>
+    <p class="muted small">포지션을 외우지 않고 <b>여섯 가지 아이디어</b>를 여러 엔드게임에서 반복해서 봅니다. 원리는 책(Silman, de la Villa, Shereshevsky, Carlsen·Howell, Smerdon)에서 가져왔고,
+      예시 수순은 모두 테이블베이스·Stockfish로 검증했습니다. 레슨 끝의 연습은 엔드게임 트레이너에서 바로 둘 수 있습니다.</p>
+    <section class="idea-grid">${L.ideas.map((i) => {
+      const n = L.lessons.filter((l) => l.ideas.includes(i.id) && l.ideas.length < 6).length;
+      return `<a class="idea-card" href="#/learn/idea-${esc(i.id)}"><div class="idea-sym">${esc(i.id)}</div>
+        <div><b>${esc(i.name)}</b><div class="small muted">${esc(i.rule)}</div><div class="small">레슨 ${n}개</div></div></a>`;
+    }).join('')}</section>
+    <p class="small">읽은 레슨 ${done} / ${L.lessons.length}
+      ${nextL ? ` · <a class="btn primary small" href="#/learn/${esc(nextL.id)}">이어서: ${esc(nextL.id)} · ${esc(nextL.title)} →</a>` : ''}</p>
     ${groups.map((g) => `
       <section class="lesson-group">
         <h3>${esc(g.name)}</h3>
-        <div class="lesson-list">${g.items.map((l) => `
-          <a class="lesson-card${readMark(l.id) ? ' read' : ''}" href="#/learn/${esc(l.id)}">
-            <div class="row"><b>${esc(l.id)} · ${esc(l.title)}</b>${readMark(l.id) ? '<span class="small muted">읽음 ✓</span>' : ''}</div>
-            <div class="small muted">${esc(l.rule)}</div>
-          </a>`).join('')}</div>
+        <div class="lesson-list">${g.items.map((l) => card(L, l)).join('')}</div>
       </section>`).join('')}
     <p class="muted small foot">데이터 빌드: ${esc(L.generated)}</p>`;
+}
+
+/** 아이디어 하나: 설명 + 그 아이디어가 나오는 모든 레슨 + 모든 연습 */
+export function renderIdea(app, L, ideaId, EG, startEndgame) {
+  const idea = L.ideas.find((i) => i.id === ideaId);
+  if (!idea) { location.hash = '#/learn'; return; }
+  const ls = L.lessons.filter((l) => l.ideas.includes(ideaId) && l.ideas.length < 6);
+  const pids = ls.flatMap(practiceOf).filter((p) => EG?.positions[p]);
+  app.onclick = null;
+  app.innerHTML = `
+    <article class="lesson">
+      <p class="small"><a href="#/learn">← 엔드게임 지식</a> · 핵심 아이디어</p>
+      <h2><span class="idea-sym inline">${esc(idea.id)}</span> ${esc(idea.name)}</h2>
+      <div class="rule"><span class="c-head">한 줄 규칙</span><div>${esc(idea.rule)}</div></div>
+      <div class="lesson-text">${idea.html}</div>
+      <h3>이 아이디어가 나오는 레슨 (${ls.length})</h3>
+      <p class="small muted">같은 아이디어가 재료만 바꿔 다시 나옵니다. 순서대로 보면서 "여기서는 이 아이디어가 어떻게 쓰이나"를 말해 봅니다.</p>
+      <div class="lesson-list">${ls.map((l) => card(L, l)).join('')}</div>
+      <div class="row gap lesson-nav">
+        <button class="btn primary" data-a="mix" ${pids.length ? '' : 'disabled'}>이 아이디어 연습 ${pids.length}개 섞어서</button>
+      </div>
+      <p class="small muted">섞어서 두면 어느 레슨의 포지션인지 모르는 채로 아이디어를 꺼내 써야 합니다. 이것이 개념을 새기는 가장 좋은 방법입니다.</p>
+    </article>`;
+  app.onclick = (e) => {
+    if (e.target.closest('button')?.dataset.a === 'mix') {
+      const mixed = [...pids].sort(() => Math.random() - 0.5);
+      startEndgame(mixed);
+    }
+  };
+  window.scrollTo(0, 0);
 }
 
 /** 수를 넘겨 보는 작은 보드 */
@@ -94,12 +142,13 @@ export function renderLesson(app, L, id, EG, startEndgame) {
   const l = L.lessons[i];
   if (!l) { location.hash = '#/learn'; return () => {}; }
   const prev = L.lessons[i - 1], next = L.lessons[i + 1];
-  const practiceIds = l.blocks.filter((b) => b.type === 'practice').map((b) => b.id);
+  const practiceIds = practiceOf(l);
   app.onclick = null;
   app.innerHTML = `
     <article class="lesson">
       <p class="small"><a href="#/learn">← 엔드게임 지식</a> · <span class="muted">${esc(l.group)}</span></p>
       <h2>${esc(l.id)} · ${esc(l.title)}</h2>
+      ${l.ideas.length ? `<div class="chips">${chips(L, l.ideas)}</div>` : ''}
       <div class="rule"><span class="c-head">한 줄 규칙</span><div>${esc(l.rule)}</div></div>
       ${l.blocks.map((b, k) => {
         if (b.type === 'html') return `<div class="lesson-text">${b.html}</div>`;
@@ -117,7 +166,7 @@ export function renderLesson(app, L, id, EG, startEndgame) {
         ${prev ? `<a class="btn" href="#/learn/${esc(prev.id)}">← ${esc(prev.id)}</a>` : '<span></span>'}
         <button class="btn${readMark(l.id) ? '' : ' primary'}" data-a="read">${readMark(l.id) ? '읽음 ✓ (취소)' : '다 읽음'}</button>
         ${practiceIds.length > 1 ? `<button class="btn" data-a="all">연습 ${practiceIds.length}개 모두</button>` : ''}
-        ${next ? `<a class="btn" href="#/learn/${esc(next.id)}">${esc(next.id)} →</a>` : '<span></span>'}
+        ${next ? `<a class="btn${readMark(l.id) ? ' primary' : ''}" data-next href="#/learn/${esc(next.id)}">다음: ${esc(next.id)} →</a>` : '<span></span>'}
       </div>
     </article>`;
   const boards = [];
@@ -129,8 +178,9 @@ export function renderLesson(app, L, id, EG, startEndgame) {
     if (b.dataset.a === 'all') startEndgame(practiceIds.filter((p) => EG?.positions[p]));
     if (b.dataset.a === 'read') {
       if (readMark(l.id)) delete store.lessons[l.id];
-      else store.lessons[l.id] = { read: Date.now() };
+      else { store.lessons[l.id] = { read: Date.now() }; setCursor('lesson', l.id); }
       save();
+      app.querySelector('[data-next]')?.classList.toggle('primary', !!readMark(l.id));
       b.textContent = readMark(l.id) ? '읽음 ✓ (취소)' : '다 읽음';
       b.classList.toggle('primary', !readMark(l.id));
     }

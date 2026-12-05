@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lessons_lib import ROOT, all_lessons  # noqa: E402
+from lessons_lib import ROOT, all_lessons, parse_ideas  # noqa: E402
 
 OUT = ROOT / "site" / "data" / "lessons.json"
 
@@ -30,7 +30,7 @@ def main() -> int:
         l.pop("practice")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                               "lessons": lessons}, ensure_ascii=False, indent=1))
+                               "ideas": parse_ideas(), "lessons": lessons}, ensure_ascii=False, indent=1))
     nb = sum(b["type"] == "board" for l in lessons for b in l["blocks"])
     npr = sum(b["type"] == "practice" for l in lessons for b in l["blocks"])
     print(f"빌드 성공: 레슨 {len(lessons)}개, 예시 보드 {nb}개, 연습 {npr}개 → {OUT.relative_to(ROOT)}")

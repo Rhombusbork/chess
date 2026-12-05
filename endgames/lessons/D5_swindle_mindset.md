@@ -1,9 +1,10 @@
 ---
 id: D5
-order: 14
+order: 54
 group: 쥐어짜기 · 지키는 쪽
 title: 버티기와 스윈들 (지는 포지션에서의 태도)
 rule: 정상적인 수비로 안 되면 상대의 심리를 이용하는 함정으로 바꾼다. 끝날 때까지 포기하지 않는다.
+ideas: F
 sources: Smerdon 『The Complete Chess Swindler』 1장 「When to enter 'Swindle Mode'」, 2부 6~9장, 3부 10~14장 (NIC 공식 샘플 목차) | Carlsen·Howell 『Grind Like a Grandmaster』 6장
 ---
 ## 언제 스윈들 모드로 바꾸나

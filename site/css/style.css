@@ -160,3 +160,12 @@ coords { font-size: 10px; }
 @media (max-width: 640px) { .lesson-board { grid-template-columns: 1fr; } }
 .lesson-text th, .lesson-text td { border: 1px solid var(--line); padding: .35rem .55rem; text-align: left; vertical-align: top; }
 .lesson-text th { background: var(--card); }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: .3rem 0 .4rem; }
+.idea-chip { font-size: .8rem; border: 1px solid var(--accent); border-radius: 99px; padding: .1rem .55rem; text-decoration: none; }
+.idea-chip:hover { background: var(--accent); color: var(--accent-fg); }
+.idea-dot { font-size: .7rem; font-weight: 700; border: 1px solid var(--line); border-radius: 4px; padding: 0 .3rem; color: var(--muted); }
+.idea-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .5rem; margin: .8rem 0 1rem; }
+.idea-card { display: flex; gap: .7rem; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem .8rem; color: var(--fg); text-decoration: none; }
+.idea-card:hover { border-color: var(--accent); }
+.idea-sym { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 8px; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font-weight: 800; }
+.idea-sym.inline { display: inline-grid; vertical-align: middle; margin-right: .3rem; }

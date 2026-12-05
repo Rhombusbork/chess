@@ -1,9 +1,10 @@
 ---
 id: D2
-order: 11
+order: 51
 group: 쥐어짜기 · 지키는 쪽
 title: 스테일메이트와 퍼페추얼 체크
 rule: 지는 쪽의 킹은 구석이 피난처다. 기물을 내줄 준비를 하고, 체크가 끝나지 않는 곳을 찾는다.
+ideas: F
 sources: Smerdon 『The Complete Chess Swindler』 Part IV 「stalemate」, 「perpetual check」 | Silman Part 4 「Queen vs. King and Pawn」 | de la Villa 「Queen vs. Pawn」
 ---
 ## 핵심

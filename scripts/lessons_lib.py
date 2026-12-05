@@ -178,7 +178,8 @@ def parse_lesson(path: Path) -> dict:
     for k in ("id", "group", "title", "rule"):
         if not meta.get(k):
             raise ValueError(f"머리말에 {k}가 없음")
-    lesson = {"id": meta["id"], "group": meta["group"], "title": meta["title"], "rule": meta["rule"],
+    lesson = {"id": meta["id"], "group": meta["group"],
+              "ideas": [x.strip() for x in meta.get("ideas", "").split(",") if x.strip()], "title": meta["title"], "rule": meta["rule"],
               "order": float(meta.get("order", 99)),
               "sources": [s.strip() for s in meta.get("sources", "").split("|") if s.strip()],
               "file": str(path.relative_to(ROOT)), "blocks": [], "practice": {}}
@@ -205,14 +206,39 @@ def parse_lesson(path: Path) -> dict:
     return lesson
 
 
+def parse_ideas():
+    """endgames/lessons/_ideas.md: '## 기호 | 이름 | 한 줄' 다음에 마크다운 본문."""
+    path = LESSONS / "_ideas.md"
+    if not path.exists():
+        return []
+    ideas = []
+    for chunk in re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.M)[1:]:
+        head, _, body = chunk.partition("\n")
+        parts = [x.strip() for x in head.split("|")]
+        if len(parts) != 3:
+            raise ValueError(f"_ideas.md 머리 형식 오류: {head}")
+        ideas.append({"id": parts[0], "name": parts[1], "rule": parts[2], "html": md_to_html(body)})
+    return ideas
+
+
+def lesson_paths():
+    return [p for p in sorted(LESSONS.glob("*.md")) if not p.name.startswith("_") and p.name.lower() != "readme.md"]
+
+
 def all_lessons():
     """(레슨 목록, 오류 목록)"""
     lessons, errors = [], []
-    for path in sorted(LESSONS.glob("*.md")):
-        if path.name.lower() == "readme.md":
-            continue
+    try:
+        known = {i["id"] for i in parse_ideas()}
+    except ValueError as e:
+        return [], [str(e)]
+    for path in lesson_paths():
         try:
-            lessons.append(parse_lesson(path))
+            l = parse_lesson(path)
+            bad = [x for x in l["ideas"] if x not in known]
+            if bad:
+                raise ValueError(f"모르는 아이디어 {bad} (_ideas.md에 정의)")
+            lessons.append(l)
         except ValueError as e:
             errors.append(f"{path.relative_to(ROOT)}: {e}")
     lessons.sort(key=lambda l: (l["order"], l["id"]))
@@ -221,9 +247,7 @@ def all_lessons():
 
 def practice_games():
     """verify_endgames.py용: (레슨 id, 연습 제목, chess.pgn.Game)"""
-    for path in sorted(LESSONS.glob("*.md")):
-        if path.name.lower() == "readme.md":
-            continue
+    for path in lesson_paths():
         try:
             lesson = parse_lesson(path)
         except ValueError:

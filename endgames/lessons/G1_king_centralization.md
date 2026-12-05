@@ -1,9 +1,10 @@
 ---
 id: G1
-order: 2
+order: 40
 group: 쥐어짜기 · 이기는 쪽
 title: 킹은 싸우는 기물 (킹 중앙화)
 rule: 엔드게임에 들어가면 가장 먼저 킹을 중앙으로, 그다음 상대 폰 쪽으로.
+ideas: K
 sources: Shereshevsky 『The Shereshevsky Method』 2부 1장 「Centralization of the king」 | Silman 『Complete Endgame Course』 Part 8 「The King is a Fighting Piece!」
 ---
 ## 핵심

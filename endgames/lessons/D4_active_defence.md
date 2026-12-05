@@ -1,9 +1,10 @@
 ---
 id: D4
-order: 13
+order: 53
 group: 쥐어짜기 · 지키는 쪽
 title: 능동적 수비 (룩은 뒤에, 옆에, 멀리)
 rule: 수동적으로 버티면 결국 무너진다. 룩을 활동적으로 두고, 상대 킹이 숨지 못하게 체크 거리를 확보한다.
+ideas: R, F
 sources: Shereshevsky 『The Shereshevsky Method』 2부 「Defending inferior positions」 | Carlsen·Howell 『Grind Like a Grandmaster』 6장 「Defensive grinding: saving the half-point」 | Soltis 『The Art of Defence in Chess』 | de la Villa 「Rook + Pawn vs. Rook」
 ---
 ## 핵심
