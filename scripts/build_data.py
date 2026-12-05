@@ -99,6 +99,7 @@ def parse_file(path: Path, course: str, color: str, rep: Report):
                 rep.warn(where, f"알 수 없는 Structure 값 '{structure}'")
 
             memorize = game.headers.get("Memorize", "").lower() == "true" or "⚠️" in name
+            frequency = game.headers.get("Frequency", "").strip()  # 분기 수의 빈도 (예: "8.Bg5 5%")
 
             board = game.board()
             if board.fen() != chess.STARTING_FEN:
@@ -147,6 +148,7 @@ def parse_file(path: Path, course: str, color: str, rep: Report):
                 "name": name,
                 "structure": structure,
                 "memorize": memorize,
+                "frequency": frequency,
                 "moves": moves,
                 "_where": where,
             })

@@ -81,6 +81,22 @@ export function fromCursor(ids, kind, ok = () => true) {
   return order.filter(ok);
 }
 
+/**
+ * 지금 데이터에 없는 라인의 기록을 지운다. 라인 id는 수순의 해시라서
+ * 레퍼토리에서 수순이 바뀌거나 빠진 라인의 옛 기록이 여기서 정리된다.
+ * 데이터를 정상적으로 읽었을 때만 부른다(빈 데이터로 전부 지우지 않도록).
+ */
+export function pruneLines(validIds) {
+  const ok = new Set(validIds);
+  if (!ok.size) return 0;
+  let n = 0;
+  for (const id of Object.keys(state.lines)) if (!ok.has(id)) { delete state.lines[id]; n++; }
+  for (const [k, m] of Object.entries(state.mistakes)) if (!ok.has(m.lineId)) { delete state.mistakes[k]; n++; }
+  if (state.cursor.opening && !ok.has(state.cursor.opening)) { delete state.cursor.opening; n++; }
+  if (n) save();
+  return n;
+}
+
 export function exportJSON() {
   const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');

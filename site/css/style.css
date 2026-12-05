@@ -77,6 +77,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 1rem; padding-bottom: 3rem; }
 .badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: .05rem .45rem; border-radius: 99px; border: 1px solid currentColor; }
 .badge.s-A { color: var(--sA); } .badge.s-B { color: var(--sB); } .badge.s-C { color: var(--sC); } .badge.s-기타 { color: var(--sX); }
 .badge.warn { border: 0; padding: 0; font-size: .9rem; }
+.badge.freq { color: var(--muted, #888); font-weight: 600; margin-left: .25rem; }
 
 /* 폼 */
 .form { display: grid; gap: .8rem; max-width: 420px; }

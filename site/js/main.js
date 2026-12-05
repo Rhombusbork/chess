@@ -1,5 +1,5 @@
 // 화면 전환, 대시보드, 코스 탐색, 드릴, 설정
-import { store, setSetting, setCursor, fromCursor, exportJSON, importJSON, resetAll } from './storage.js';
+import { store, setSetting, setCursor, fromCursor, exportJSON, importJSON, resetAll, pruneLines } from './storage.js';
 import * as srs from './srs.js';
 import { LineTrainer } from './trainer.js';
 import { renderEndgameHome, renderEndgamePractice } from './endgame.js';
@@ -19,7 +19,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const allIds = () => DATA.courses.flatMap((c) => c.chapters.flatMap((ch) => ch.lines));
 const courseOf = (id) => DATA.courses.find((c) => c.id === id);
 const chapterOf = (id) => DATA.courses.flatMap((c) => c.chapters).find((ch) => ch.id === id);
-const badge = (l) => `<span class="badge s-${esc(l.structure)}">구조 ${esc(l.structure)}</span>${l.memorize ? '<span class="badge warn" title="암기 필요">⚠️</span>' : ''}`;
+const badge = (l) => `<span class="badge s-${esc(l.structure)}">구조 ${esc(l.structure)}</span>${l.memorize ? '<span class="badge warn" title="암기 필요">⚠️</span>' : ''}${l.frequency ? `<span class="badge freq" title="분기 수의 빈도 (Lichess 2000+)">${esc(l.frequency)}</span>` : ''}`;
 
 function stageText(id) {
   const r = srs.rec(id);
@@ -406,6 +406,8 @@ async function init() {
     const res = await fetch('data/lines.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error(res.status);
     DATA = await res.json();
+    const n = pruneLines(Object.keys(DATA.lines || {}));
+    if (n) console.info(`레퍼토리에서 바뀌거나 빠진 라인의 기록 ${n}개를 정리함`);
   } catch (e) {
     app.innerHTML = `<p class="bad">data/lines.json을 읽지 못했습니다 (${esc(e.message)}). <code>python3 scripts/build_data.py</code>를 먼저 실행하세요.</p>`;
     return;
