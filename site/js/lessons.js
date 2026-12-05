@@ -1,7 +1,7 @@
 // 엔드게임 지식 레슨 (data/lessons.json, 원본 endgames/lessons/*.md)
 // 책에서 배우는 원리 + 테이블베이스로 검증한 예시 보드 + 엔드게임 트레이너 연습 포지션
 import { Chessground } from '../vendor/chessground.min.js';
-import { store, save, setCursor, fromCursor } from './storage.js';
+import { store, save } from './storage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GOAL_TEXT = { win: '이기기', draw: '비기기' };
@@ -32,8 +32,6 @@ export function renderLessonHome(app, L) {
     g.items.push(l);
   }
   const done = L.lessons.filter((l) => readMark(l.id)).length;
-  const nextId = fromCursor(L.lessons.map((l) => l.id), 'lesson', (id) => !readMark(id))[0];
-  const nextL = L.lessons.find((l) => l.id === nextId);
   app.onclick = null;
   app.innerHTML = `
     <h2>엔드게임 지식</h2>
@@ -44,8 +42,7 @@ export function renderLessonHome(app, L) {
       return `<a class="idea-card" href="#/learn/idea-${esc(i.id)}"><div class="idea-sym">${esc(i.id)}</div>
         <div><b>${esc(i.name)}</b><div class="small muted">${esc(i.rule)}</div><div class="small">레슨 ${n}개</div></div></a>`;
     }).join('')}</section>
-    <p class="small">읽은 레슨 ${done} / ${L.lessons.length}
-      ${nextL ? ` · <a class="btn primary small" href="#/learn/${esc(nextL.id)}">이어서: ${esc(nextL.id)} · ${esc(nextL.title)} →</a>` : ''}</p>
+    <p class="small">읽은 레슨 ${done} / ${L.lessons.length}</p>
     ${groups.map((g) => `
       <section class="lesson-group">
         <h3>${esc(g.name)}</h3>
@@ -178,7 +175,7 @@ export function renderLesson(app, L, id, EG, startEndgame) {
     if (b.dataset.a === 'all') startEndgame(practiceIds.filter((p) => EG?.positions[p]));
     if (b.dataset.a === 'read') {
       if (readMark(l.id)) delete store.lessons[l.id];
-      else { store.lessons[l.id] = { read: Date.now() }; setCursor('lesson', l.id); }
+      else store.lessons[l.id] = { read: Date.now() };
       save();
       app.querySelector('[data-next]')?.classList.toggle('primary', !!readMark(l.id));
       b.textContent = readMark(l.id) ? '읽음 ✓ (취소)' : '다 읽음';
