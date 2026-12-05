@@ -38,6 +38,34 @@ const dist = (m) => Math.abs(m.dtm ?? m.dtz ?? 0);
 /** 반복 판정용 포지션 키 (기물·차례·캐슬링·앙파상) */
 const posKey = (fen) => fen.split(' ').slice(0, 4).join(' ');
 
+// ── 상대의 기억: 포지션마다 예전에 둔 수 (다음 판에는 안 둔 수를 먼저 시도) ──
+// 이 브라우저에만 저장되는 편의 기능이라 복습 기록(store)과 따로 둔다.
+const MEM_KEY = 'chess-eg-oppmem-v1';
+let oppMem = null;
+function memLoad() {
+  if (oppMem) return oppMem;
+  try { oppMem = JSON.parse(localStorage.getItem(MEM_KEY) || '{}') || {}; } catch { oppMem = {}; }
+  return oppMem;
+}
+const memHas = (id, key, uci) => !!memLoad()[id]?.[key]?.includes(uci);
+function memAdd(id, key, uci) {
+  const m = memLoad();
+  const pos = (m[id] ||= {});
+  const list = (pos[key] ||= []);
+  if (!list.includes(uci)) list.push(uci);
+  const keys = Object.keys(pos);
+  if (keys.length > 300) delete pos[keys[0]]; // 포지션당 기억 크기 제한
+  try { localStorage.setItem(MEM_KEY, JSON.stringify(m)); } catch { /* 저장 못 해도 연습은 된다 */ }
+}
+
+// ── 상대 작전: 판마다 하나를 골라 이기려는 방식을 바꾼다 ──
+const STYLES = [
+  { name: '폰 돌진', push: 90, kingNear: 6, raid: 0, trap: 1, sac: false },
+  { name: '킹 침투', push: 15, kingNear: 4, raid: 25, trap: 1, sac: false },
+  { name: '함정 파기', push: 30, kingNear: 10, raid: 5, trap: 2.5, sac: false },
+  { name: '희생 시도', push: 40, kingNear: 8, raid: 10, trap: 1.5, sac: true },
+];
+
 // ── 포지션 단위 간격 반복 (store.endgames) ──
 const egRec = (id) => store.endgames[id];
 const isDue = (id, now = Date.now()) => !!egRec(id) && egRec(id).due <= now;
@@ -217,6 +245,7 @@ class EndgameTrainer {
     this.goal = GOAL_LEVEL[p.goal];
     this.chess = new Chess(p.fen);
     this.seen = new Map([[posKey(p.fen), 1]]);
+    this.style = STYLES[Math.floor(Math.random() * STYLES.length)];
     this.mistakes = 0;
     this.plyMistakes = 0;
     this.myMoves = 0;
@@ -233,6 +262,7 @@ class EndgameTrainer {
       const startLevel = this.chess.turn() === this.my ? atTurn(tb.category) : 2 - atTurn(tb.category);
       this.startDist = Math.abs(tb.dtm ?? tb.dtz ?? 0) || null;
       if (startLevel !== this.goal) this.el.info.textContent = '⚠️ 이 포지션의 테이블베이스 판정이 목표와 다릅니다. 데이터를 확인하세요.';
+      else if (this.goal === 1) this.el.info.textContent = `상대 작전: ${this.style.name} (판마다 바뀌고, 예전에 안 둔 수를 먼저 시도합니다)`;
     } catch (err) {
       return this.status('테이블베이스에 연결하지 못했습니다: ' + err.message, 'bad');
     }
@@ -285,6 +315,7 @@ class EndgameTrainer {
     if (tok !== this.token || !mv) return;
     await new Promise((ok) => setTimeout(ok, store.settings.delay));
     if (tok !== this.token) return;
+    memAdd(this.id, posKey(this.chess.fen()), mv.uci);
     const m = this.chess.move({ from: mv.uci.slice(0, 2), to: mv.uci.slice(2, 4), promotion: mv.uci[4] });
     this.last = [m.from, m.to];
     this.bump();
@@ -303,17 +334,25 @@ class EndgameTrainer {
     // 상대가 무승부를 지키며 공격하는 중(내 목표가 비기기): 아득바득 이기려고 둔다
     if (bestLv === 1 && this.goal === 1) return this.chooseAttack(cands);
     // 상대가 지는 중(내 목표가 이기기): 가장 오래 버틴다. 까다로운 모드면 내 정답 수가 가장 적게 남는 수
-    cands.sort((a, b) => dist(b) - dist(a));
-    if (store.settings.egOpp === 'best' || cands.length === 1) return cands[0];
+    // 같은 조건이면 예전 판에서 안 둔 수를 먼저 둔다(매번 다른 방어를 보게)
+    const key = posKey(this.chess.fen());
+    const novel = (c) => (memHas(this.id, key, c.uci) ? 0 : 1);
+    cands.sort((a, b) => dist(b) - dist(a) || novel(b) - novel(a));
+    if (cands.length === 1) return cands[0];
+    if (store.settings.egOpp === 'best') {
+      const longest = cands.filter((c) => dist(c) === dist(cands[0]));
+      return longest.find((c) => novel(c)) || longest[0];
+    }
     const top = cands.slice(0, 6);
-    let pick = top[0], fewest = Infinity;
+    let pick = top[0], bestKey = Infinity;
     for (const c of top) {
       const g = new Chess(this.chess.fen());
       g.move({ from: c.uci.slice(0, 2), to: c.uci.slice(2, 4), promotion: c.uci[4] });
       if (g.isGameOver()) continue;
       const r = await tablebase(g.fen());
       const good = r.moves.filter((m) => afterMove(m.category) >= this.goal).length;
-      if (good < fewest || (good === fewest && dist(c) > dist(pick))) { fewest = good; pick = c; }
+      const k = good - 0.5 * novel(c); // 정답 수가 적은 수, 같으면 새 수
+      if (k < bestKey || (k === bestKey && dist(c) > dist(pick))) { bestKey = k; pick = c; }
     }
     return pick;
   }
@@ -323,14 +362,17 @@ class EndgameTrainer {
    * 1) 재료를 내주지 않는다 2) 킹을 폰 곁에 두고 폰을 무방비로 두지 않는다 3) 안전하면 폰을 민다
    * 4) 같은 포지션을 되풀이하지 않는다(사람은 이기려 할 때 반복으로 비겨 주지 않는다)
    * 5) 까다로운 모드면 함정이 많은 수(내가 지는 응수가 많고 비기는 응수가 적은 수)와 약간의 무작위
+   * 6) 판마다 작전(STYLES)을 바꾸고, 예전 판에서 이 포지션에서 둔 적 없는 수를 먼저 시도한다
    */
   async chooseAttack(cands) {
     const me = this.my, them = me === 'w' ? 'b' : 'w';
     const cheb = (a, b) => Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(+a[1] - +b[1]));
     const kingSq = (g, c) => g.board().flat().find((p) => p && p.type === 'k' && p.color === c)?.square;
     const rank = (sq, c) => (c === 'w' ? +sq[1] : 9 - +sq[1]);
+    const st = this.style || STYLES[0];
+    const key = posKey(this.chess.fen());
     let best = null, bestScore = -Infinity;
-    for (const c of cands.slice(0, 10)) {
+    for (const c of cands.slice(0, 14)) {
       const g = new Chess(this.chess.fen());
       const mv = g.move({ from: c.uci.slice(0, 2), to: c.uci.slice(2, 4), promotion: c.uci[4] });
       if (g.isGameOver()) continue;
@@ -338,8 +380,9 @@ class EndgameTrainer {
       const hold = r.moves.filter((m) => afterMove(m.category) >= 1);
       const lose = r.moves.length - hold.length;
       let score = 0;
-      // 1) 내가 결과를 지키면서 바로 잡을 수 있게 되면 큰 감점
-      if (hold.some((m) => m.san.includes('x'))) score -= 1000;
+      // 1) 내가 결과를 지키면서 바로 잡을 수 있게 되면 큰 감점.
+      //    '희생 시도' 작전은 정답이 1~2수뿐인 희생(내가 정확히 잡아야 하는 수)은 시도해 본다
+      if (hold.some((m) => m.san.includes('x'))) score -= st.sac && hold.length <= 2 ? 120 : 1000;
       // 2) 가장 앞선 폰을 지킨다
       const pawns = g.board().flat().filter((p) => p && p.type === 'p' && p.color === them);
       if (pawns.length) {
@@ -347,18 +390,25 @@ class EndgameTrainer {
         const myK = kingSq(g, me), theirK = kingSq(g, them);
         const defended = g.isAttacked(lead, them);
         if (!defended && cheb(myK, lead) <= 2) score -= 200;
-        score -= 10 * cheb(theirK, lead);
+        score -= st.kingNear * cheb(theirK, lead);
         // 3) 안전하게 폰을 민다
-        if (mv.piece === 'p') score += 30;
+        if (mv.piece === 'p') score += st.push;
       }
+      // 킹 침투: 상대 킹이 내 폰·기물 쪽으로 파고든다
+      if (st.raid && mv.piece === 'k') {
+        const targets = g.board().flat().filter((p) => p && p.color === me && p.type !== 'k');
+        if (targets.length) score -= st.raid * Math.min(...targets.map((p) => cheb(kingSq(g, them), p.square)));
+      }
+      // 새 시도: 예전 판에서 이 포지션에서 둔 적 없는 수
+      if (!memHas(this.id, key, c.uci)) score += 70;
       // 4) 반복 회피: 이미 나온 포지션으로 가면 감점, 3회째가 되는 수는 거의 고르지 않는다
       const rep = this.seen.get(posKey(g.fen())) || 0;
       if (rep >= 2) score -= 5000;
       else if (rep === 1) score -= 150;
       // 5) 함정: 내가 정답을 찾기 어려운 수(비기는 응수가 적을수록, 지는 응수가 많을수록)
       if (store.settings.egOpp !== 'best') {
-        score += 15 * lose - 10 * hold.length;
-        if (hold.length === 1) score += 60; // 유일한 정답만 남기는 수
+        score += st.trap * (15 * lose - 10 * hold.length);
+        if (hold.length === 1) score += 60 * st.trap; // 유일한 정답만 남기는 수
         score += Math.random() * 20;       // 매번 같은 수순이 되지 않게
       }
       if (score > bestScore) { bestScore = score; best = c; }
