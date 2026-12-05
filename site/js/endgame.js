@@ -35,6 +35,8 @@ const afterMove = (cat) => ({ loss: 2, 'maybe-loss': 2, win: 0, 'maybe-win': 0 }
 const atTurn = (cat) => ({ win: 2, 'maybe-win': 2, loss: 0, 'maybe-loss': 0 }[cat] ?? 1);
 const GOAL_LEVEL = { win: 2, draw: 1 };
 const dist = (m) => Math.abs(m.dtm ?? m.dtz ?? 0);
+/** 반복 판정용 포지션 키 (기물·차례·캐슬링·앙파상) */
+const posKey = (fen) => fen.split(' ').slice(0, 4).join(' ');
 
 // ── 포지션 단위 간격 반복 (store.endgames) ──
 const egRec = (id) => store.endgames[id];
@@ -78,7 +80,7 @@ export function renderEndgameHome(app, DATA, start) {
     <form class="form eg-opts">
       <label>상대 <select name="egOpp">
         <option value="best" ${s.egOpp === 'best' ? 'selected' : ''}>기본: 가장 오래 버팀 / 이기려고 둠</option>
-        <option value="tricky" ${s.egOpp !== 'best' ? 'selected' : ''}>까다로운: 내 정답 수가 가장 적게 남는 수를 고름</option>
+        <option value="tricky" ${s.egOpp !== 'best' ? 'selected' : ''}>까다로운: 함정을 노리고, 반복을 피하며 끝까지 버팀</option>
       </select></label>
       <label>비기기 목표: 이만큼 버티면 성공 (내 수) <input type="number" name="egHold" min="5" max="100" value="${s.egHold}"></label>
     </form>
@@ -214,6 +216,7 @@ class EndgameTrainer {
     this.my = p.side;
     this.goal = GOAL_LEVEL[p.goal];
     this.chess = new Chess(p.fen);
+    this.seen = new Map([[posKey(p.fen), 1]]);
     this.mistakes = 0;
     this.plyMistakes = 0;
     this.myMoves = 0;
@@ -243,6 +246,12 @@ class EndgameTrainer {
       check: this.chess.inCheck() ? turn : false,
       movable: movable ? { color: turn, dests: destsOf(this.chess) } : { color: undefined, dests: new Map() },
     });
+  }
+
+  /** 지금 포지션이 몇 번째 나왔는지 기록 */
+  bump() {
+    const k = posKey(this.chess.fen());
+    this.seen.set(k, (this.seen.get(k) || 0) + 1);
   }
 
   status(text, kind = '') { this.el.status.textContent = text; this.el.status.className = 'status ' + kind; }
@@ -278,6 +287,7 @@ class EndgameTrainer {
     if (tok !== this.token) return;
     const m = this.chess.move({ from: mv.uci.slice(0, 2), to: mv.uci.slice(2, 4), promotion: mv.uci[4] });
     this.last = [m.from, m.to];
+    this.bump();
     this.log(m.san, false);
     this.next();
   }
@@ -311,7 +321,8 @@ class EndgameTrainer {
   /**
    * 무승부 포지션에서 이기려는 쪽의 수: 사람처럼 끝까지 승격을 노린다.
    * 1) 재료를 내주지 않는다 2) 킹을 폰 곁에 두고 폰을 무방비로 두지 않는다 3) 안전하면 폰을 민다
-   * 4) 까다로운 모드면 함정이 많은 수(내가 지는 응수가 많고 비기는 응수가 적은 수)
+   * 4) 같은 포지션을 되풀이하지 않는다(사람은 이기려 할 때 반복으로 비겨 주지 않는다)
+   * 5) 까다로운 모드면 함정이 많은 수(내가 지는 응수가 많고 비기는 응수가 적은 수)와 약간의 무작위
    */
   async chooseAttack(cands) {
     const me = this.my, them = me === 'w' ? 'b' : 'w';
@@ -340,8 +351,16 @@ class EndgameTrainer {
         // 3) 안전하게 폰을 민다
         if (mv.piece === 'p') score += 30;
       }
-      // 4) 함정
-      if (store.settings.egOpp !== 'best') score += 15 * lose - 10 * hold.length;
+      // 4) 반복 회피: 이미 나온 포지션으로 가면 감점, 3회째가 되는 수는 거의 고르지 않는다
+      const rep = this.seen.get(posKey(g.fen())) || 0;
+      if (rep >= 2) score -= 5000;
+      else if (rep === 1) score -= 150;
+      // 5) 함정: 내가 정답을 찾기 어려운 수(비기는 응수가 적을수록, 지는 응수가 많을수록)
+      if (store.settings.egOpp !== 'best') {
+        score += 15 * lose - 10 * hold.length;
+        if (hold.length === 1) score += 60; // 유일한 정답만 남기는 수
+        score += Math.random() * 20;       // 매번 같은 수순이 되지 않게
+      }
       if (score > bestScore) { bestScore = score; best = c; }
     }
     return best || cands[0];
@@ -381,6 +400,7 @@ class EndgameTrainer {
     this.cg.setAutoShapes([]);
     const m = this.chess.move({ from: orig, to: dest, promotion: promo });
     this.last = [m.from, m.to];
+    this.bump();
     this.myMoves++;
     // 이기기 목표에서 가장 빠른 수보다 많이 느리면 알려준다
     const best = this.goodMoves()[0];
