@@ -1,5 +1,6 @@
 [Event "T7-1: 퀸 대 7랭크 나이트 폰 — 이긴다"]
 [Module "T7"]
+[Lesson "Q1"]
 [Goal "win"]
 [Topic "퀸 대 폰"]
 [Source "표준 이론 (Silman Part 4: Queen vs. Pawn on 7th Rank)"]
@@ -11,6 +12,7 @@
 
 [Event "T7-2: 퀸 대 7랭크 비숍 폰 — 스테일메이트 무승부"]
 [Module "T7"]
+[Lesson "Q1, D2"]
 [Goal "draw"]
 [Side "b"]
 [Topic "퀸 대 폰"]
@@ -23,6 +25,7 @@
 
 [Event "T7-3: 퀸 대 7랭크 룩 폰 — 무승부"]
 [Module "T7"]
+[Lesson "Q1, D2"]
 [Goal "draw"]
 [Side "b"]
 [Topic "퀸 대 폰"]

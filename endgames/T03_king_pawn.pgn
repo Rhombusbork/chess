@@ -1,5 +1,6 @@
 [Event "T3-1: 킹이 폰 앞 두 칸 — 항상 이긴다"]
 [Module "T3"]
+[Lesson "P1"]
 [Goal "win"]
 [Topic "킹+폰"]
 [Source "표준 이론 (Silman Part 3: Two Squares in Front)"]
@@ -11,6 +12,7 @@
 
 [Event "T3-2: 6랭크의 킹 — 항상 이긴다"]
 [Module "T3"]
+[Lesson "P1"]
 [Goal "win"]
 [Topic "킹+폰"]
 [Source "표준 이론 (Silman Part 3·4: King and Pawn vs. Lone King)"]
@@ -22,6 +24,7 @@
 
 [Event "T3-3: 대립 지키기 — 수비"]
 [Module "T3"]
+[Lesson "P1"]
 [Goal "draw"]
 [Side "b"]
 [Topic "킹+폰"]
@@ -34,6 +37,7 @@
 
 [Event "T3-4: 정사각형 규칙"]
 [Module "T3"]
+[Lesson "P2"]
 [Goal "win"]
 [Topic "킹+폰"]
 [Source "표준 이론 (Silman Part 4: Entering the Square)"]

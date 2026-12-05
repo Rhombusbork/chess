@@ -1,5 +1,6 @@
 [Event "T2-1: 대립 — 수비 쪽이 대립을 잡으면 비긴다"]
 [Module "T2"]
+[Lesson "P1"]
 [Goal "draw"]
 [Side "b"]
 [Topic "대립"]
@@ -12,6 +13,7 @@
 
 [Event "T2-2: 대립 — 대립을 잡은 쪽이 이긴다"]
 [Module "T2"]
+[Lesson "P1"]
 [Goal "win"]
 [Topic "대립"]
 [Source "표준 이론 (Silman Part 2: Opposition)"]
@@ -23,6 +25,7 @@
 
 [Event "T2-3: 룩 폰 — 구석을 잡으면 비긴다"]
 [Module "T2"]
+[Lesson "P1, D1"]
 [Goal "draw"]
 [Side "b"]
 [Topic "룩 폰"]

@@ -1,5 +1,6 @@
 [Event "T5-1: 룩 대 폰 — 킹 차단"]
 [Module "T5"]
+[Lesson "R4"]
 [Goal "win"]
 [Topic "룩 대 폰"]
 [Source "표준 이론 (Silman Part 3: Rook vs. Lone Pawn)"]

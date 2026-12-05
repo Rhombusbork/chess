@@ -1,5 +1,6 @@
 [Event "T4-1: 잘못된 비숍 + 룩 폰 — 비긴다"]
 [Module "T4"]
+[Lesson "D1, M1"]
 [Goal "draw"]
 [Side "b"]
 [Topic "잘못된 비숍"]
@@ -12,6 +13,7 @@
 
 [Event "T4-2: 맞는 비숍 + 룩 폰 — 이긴다"]
 [Module "T4"]
+[Lesson "D1, M1"]
 [Goal "win"]
 [Topic "잘못된 비숍"]
 [Source "표준 이론 (Silman Part 4: Bishop and Wrong Colored Rook-Pawn)"]

@@ -1,5 +1,6 @@
 [Event "T1-1: 킹+퀸 대 킹 — 상자 줄이기"]
 [Module "T1"]
+[Lesson "K1"]
 [Goal "win"]
 [Topic "기본 메이트"]
 [Source "표준 이론 (Silman Part 1: The Box)"]
@@ -11,6 +12,7 @@
 
 [Event "T1-2: 킹+퀸 대 킹 — 스테일메이트 경계"]
 [Module "T1"]
+[Lesson "K1"]
 [Goal "win"]
 [Topic "기본 메이트"]
 [Source "표준 이론 (Silman Part 1: Stalemate Alert!)"]
@@ -22,6 +24,7 @@
 
 [Event "T1-3: 킹+룩 대 킹 — 상자"]
 [Module "T1"]
+[Lesson "K1"]
 [Goal "win"]
 [Topic "기본 메이트"]
 [Source "표준 이론 (Silman Part 1: The Box)"]
@@ -33,6 +36,7 @@
 
 [Event "T1-4: 킹+룩 대 킹 — 구석에서 시작"]
 [Module "T1"]
+[Lesson "K1"]
 [Goal "win"]
 [Topic "기본 메이트"]
 [Source "표준 이론 (Silman Part 1: The Box)"]
@@ -44,6 +48,7 @@
 
 [Event "T1-5: 두 비숍 대 킹"]
 [Module "T1"]
+[Lesson "K1"]
 [Goal "win"]
 [Topic "기본 메이트"]
 [Source "표준 이론 (Silman Part 5: Two Bishops vs. Lone King)"]
