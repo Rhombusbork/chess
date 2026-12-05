@@ -177,3 +177,11 @@ coords { font-size: 10px; }
 .gate h3 { margin: .2rem 0 .4rem; }
 .gate .lesson-text { max-height: 70vh; overflow-y: auto; }
 .rule-line { margin: .2rem 0 .4rem 1rem; }
+
+/* 엔드게임: 틀린 수 뒤 반박 보기 */
+.ref { display: flex; flex-direction: column; gap: .35rem; width: 100%; }
+.ref-line { display: flex; flex-wrap: wrap; gap: .25rem .4rem; font-variant-numeric: tabular-nums; }
+.ref-line span[data-p] { cursor: pointer; padding: 0 .25rem; border-radius: 4px; }
+.ref-line span.mine { font-weight: 700; }
+.ref-line span[data-p="0"] { color: var(--bad); }
+.ref-line span.on { background: var(--accent); color: var(--accent-fg); }

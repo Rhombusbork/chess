@@ -7,6 +7,8 @@ import { INTERVALS, MAX_STAGE, STAGE_LABELS, recording, relTime } from './srs.js
 const COLOR = { w: 'white', b: 'black' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GOAL_TEXT = { win: '이기기', draw: '비기기' };
+const PIECE_KO = { p: '폰', n: '나이트', b: '비숍', r: '룩', q: '퀸', k: '킹' };
+const REF_MAX = 40; // 틀린 수 뒤 반박 수순을 보여 주는 최대 길이 (반수)
 
 // ── 테이블베이스 (Lichess API, 7기물 이하) ──
 const tbCache = new Map();
@@ -307,9 +309,23 @@ class EndgameTrainer {
       movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
     });
     this.token = 0;
+    this.ref = null;
+    // 반박 보기 중 키보드: → / 스페이스 = 다음, ← = 이전, R = 다시 시도
+    this.onKey = (e) => {
+      if (!this.ref || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea')) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); this.refStep(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.refStep(-1); }
+      else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); this.retry(); }
+    };
+    document.addEventListener('keydown', this.onKey);
   }
 
-  destroy() { this.token++; this.cg.destroy(); }
+  destroy() { this.token++; this.ref = null; document.removeEventListener('keydown', this.onKey); this.cg.destroy(); }
+
+  hintControls() {
+    this.el.controls.innerHTML = `<button class="btn" data-a="hint">모르겠음 (정답 보기)</button>`;
+    this.el.controls.onclick = (e) => { if (e.target.closest('button')?.dataset.a === 'hint') this.hint(); };
+  }
 
   /** 이론 화면을 보여 주는 동안 보드를 멈춘다 */
   halt() {
@@ -336,8 +352,8 @@ class EndgameTrainer {
     this.last = undefined;
     this.el.log.innerHTML = '';
     this.el.info.textContent = '';
-    this.el.controls.innerHTML = `<button class="btn" data-a="hint">모르겠음 (정답 보기)</button>`;
-    this.el.controls.onclick = (e) => { if (e.target.closest('button')?.dataset.a === 'hint') this.hint(); };
+    this.ref = null;
+    this.hintControls();
     this.cg.set({ orientation: COLOR[this.my], lastMove: undefined, drawable: { autoShapes: [] }, highlight: { custom: new Map() } });
     this.sync(false);
     try {
@@ -517,18 +533,8 @@ class EndgameTrainer {
     if (lv < this.goal) {
       this.mistakes++;
       this.plyMistakes++;
-      this.cg.set({ highlight: { custom: new Map([[dest, 'wrong']]) } });
-      const wrap = this.el.board;
-      wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
-      const tok = this.token;
-      setTimeout(() => {
-        if (tok !== this.token) return;
-        this.sync(true);
-        this.cg.set({ highlight: { custom: new Map() } });
-        if (this.plyMistakes >= 2) this.showArrows();
-      }, 350);
-      const what = lv === 1 ? '무승부가 됩니다' : '집니다';
-      return this.status(this.plyMistakes >= 2 ? `그 수는 ${what}. 정답 수를 화살표로 보여줍니다.` : `그 수는 ${what}. 다시 생각해 보세요.`, 'bad');
+      this.cg.setAutoShapes([]);
+      return this.startRefutation(uci, lv, tbm);
     }
     this.cg.setAutoShapes([]);
     const m = this.chess.move({ from: orig, to: dest, promotion: promo });
@@ -543,12 +549,138 @@ class EndgameTrainer {
     this.next();
   }
 
+  // ── 반박 보기: 틀린 수 다음에 어떻게 되는지 테이블베이스 최선 수순으로 한 수씩 보여 준다 ──
+  startRefutation(uci, lv, tbm) {
+    const g = new Chess(this.chess.fen());
+    const m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    const what = lv === 1 ? '무승부가 됩니다' : '집니다';
+    this.ref = { lv, idx: 0, busy: false, end: null,
+      plies: [{ san: m.san, uci, fen: g.fen(), mine: true, note: `그 수는 ${what}. 이후 진행을 보세요.`, eval: tbm ? this.evalText(tbm, g.turn()) : '' }] };
+    if (g.isGameOver()) this.ref.end = this.overText(g);
+    this.cg.set({ movable: { color: undefined, dests: new Map() } });
+    this.el.controls.onclick = (e) => {
+      const a = e.target.closest('button')?.dataset.a;
+      if (a === 'ref-prev') this.refStep(-1);
+      if (a === 'ref-next') this.refStep(1);
+      if (a === 'ref-end') this.refToEnd();
+      if (a === 'retry') this.retry();
+      const p = e.target.closest('[data-p]');
+      if (p) this.refShow(+p.dataset.p);
+    };
+    this.refShow(0);
+  }
+
+  /** 수 m을 둔 뒤 차례인 쪽(turn) 기준 판정을 내 시점의 말로 */
+  evalText(m, turn) {
+    const lvMe = turn === this.my ? atTurn(m.category) : 2 - atTurn(m.category);
+    const d = m.dtm != null ? `메이트까지 ${Math.abs(m.dtm)}반수` : m.dtz ? `승격·잡기까지 ${Math.abs(m.dtz)}반수` : '';
+    const res = lvMe === 2 ? '내가 이김' : lvMe === 0 ? '내가 짐' : '무승부';
+    return `테이블베이스: ${res}${lvMe !== 1 && d ? ` (${d})` : ''}`;
+  }
+
+  /** 반박 수순의 다음 수: 이득 보는 쪽은 가장 빨리, 손해 보는 쪽은 가장 오래 버티는 수 */
+  async refExtend() {
+    const r = this.ref;
+    const last = r.plies[r.plies.length - 1];
+    const g = new Chess(last.fen);
+    if (g.isGameOver()) { r.end = this.overText(g); return false; }
+    if (r.plies.length >= REF_MAX) { r.end = '여기까지만 보여 줍니다. 판정은 바뀌지 않습니다.'; return false; }
+    const tok = this.token;
+    const tb = await tablebase(g.fen());
+    if (tok !== this.token || this.ref !== r) return false;
+    const moves = tb.moves.map((m) => ({ ...m, lv: afterMove(m.category) }));
+    const bestLv = Math.max(...moves.map((m) => m.lv));
+    const c = moves.filter((m) => m.lv === bestLv);
+    const pick = bestLv === 2 ? c.sort((a, b) => dist(a) - dist(b))[0] : bestLv === 0 ? c.sort((a, b) => dist(b) - dist(a))[0] : c[0];
+    const mv = g.move({ from: pick.uci.slice(0, 2), to: pick.uci.slice(2, 4), promotion: pick.uci[4] });
+    const mine = mv.color === this.my;
+    const notes = [];
+    if (!mine && r.plies.length === 1) notes.push('상대의 반박');
+    if (mv.captured) notes.push(`${PIECE_KO[mv.captured]} 잡음`);
+    if (mv.promotion) notes.push(`${PIECE_KO[mv.promotion]}으로 승격`);
+    if (g.isCheckmate()) notes.push('체크메이트');
+    else if (g.inCheck()) notes.push('체크');
+    if (mine) notes.push(bestLv === 0 ? '내 최선(가장 오래 버팀)' : '내 최선');
+    if (g.isGameOver()) r.end = this.overText(g);
+    r.plies.push({ san: mv.san, uci: pick.uci, fen: g.fen(), mine, note: `${mv.san}${notes.length ? ' — ' + notes.join(' · ') : ''}`, eval: this.evalText(pick, g.turn()) });
+    return true;
+  }
+
+  overText(g) {
+    if (g.isCheckmate()) return g.turn() === this.my ? '체크메이트: 내가 졌습니다.' : '체크메이트.';
+    if (g.isStalemate()) return '스테일메이트: 무승부.';
+    if (g.isInsufficientMaterial()) return '메이트할 재료가 없음: 무승부.';
+    return '끝.';
+  }
+
+  async refStep(d) {
+    const r = this.ref;
+    if (!r || r.busy) return;
+    if (d < 0) return this.refShow(Math.max(0, r.idx - 1));
+    if (r.idx < r.plies.length - 1) return this.refShow(r.idx + 1);
+    if (r.end) return;
+    r.busy = true;
+    this.status('다음 수를 계산합니다…');
+    try { await this.refExtend(); } catch (err) { r.busy = false; return this.status(err.message, 'bad'); }
+    r.busy = false;
+    if (this.ref === r) this.refShow(r.plies.length - 1);
+  }
+
+  async refToEnd() {
+    const r = this.ref;
+    if (!r || r.busy) return;
+    r.busy = true;
+    this.status('끝까지 계산합니다…');
+    try {
+      while (this.ref === r && !r.end && await this.refExtend());
+    } catch (err) { r.busy = false; return this.status(err.message, 'bad'); }
+    r.busy = false;
+    if (this.ref === r) this.refShow(r.plies.length - 1);
+  }
+
+  refShow(i) {
+    const r = this.ref;
+    r.idx = i;
+    const p = r.plies[i];
+    const g = new Chess(p.fen);
+    this.cg.set({ fen: p.fen, lastMove: [p.uci.slice(0, 2), p.uci.slice(2, 4)], turnColor: COLOR[g.turn()],
+      check: g.inCheck() ? COLOR[g.turn()] : false, movable: { color: undefined, dests: new Map() },
+      highlight: { custom: i === 0 ? new Map([[p.uci.slice(2, 4), 'wrong']]) : new Map() } });
+    const atEnd = i === r.plies.length - 1 && !!r.end;
+    this.status(`${i === 0 ? '틀린 수 ' + p.san : `${i}수 뒤`}: ${i === 0 ? p.note : p.note}${atEnd ? ` · ${r.end}` : ''}`, 'bad');
+    this.el.controls.innerHTML = `
+      <div class="ref">
+        <div class="ref-line">${r.plies.map((x, k) => `<span data-p="${k}" class="${k === i ? 'on ' : ''}${x.mine ? 'mine' : 'theirs'}">${esc(x.san)}</span>`).join(' ')}${r.end ? ' <span class="muted">■</span>' : ''}</div>
+        <div class="small muted">${esc(p.eval || '')}</div>
+        <div class="row gap">
+          <button class="btn" data-a="ref-prev" ${i === 0 ? 'disabled' : ''}>◀</button>
+          <button class="btn primary" data-a="ref-next" ${atEnd ? 'disabled' : ''}>다음 ▶</button>
+          <button class="btn" data-a="ref-end" ${r.end ? 'disabled' : ''}>끝까지</button>
+          <button class="btn" data-a="retry">다시 시도</button>
+        </div>
+        <p class="small muted">→·스페이스: 다음 · ←: 이전 · R: 다시 시도</p>
+      </div>`;
+  }
+
+  /** 틀리기 전 포지션으로 돌아가 다시 둔다 */
+  retry() {
+    if (!this.ref) return;
+    this.ref = null;
+    this.hintControls();
+    this.cg.set({ lastMove: this.last, highlight: { custom: new Map() } });
+    this.sync(true);
+    if (this.plyMistakes >= 2) {
+      this.showArrows();
+      this.status('정답 수를 화살표로 보여줍니다. 직접 두세요.', 'bad');
+    } else this.status('다시 생각해 보세요.', 'ask');
+  }
+
   showArrows() {
     this.cg.setAutoShapes(this.goodMoves().slice(0, 3).map((m) => ({ orig: m.uci.slice(0, 2), dest: m.uci.slice(2, 4), brush: 'green' })));
   }
 
   hint() {
-    if (this.done || this.chess.turn() !== this.my) return;
+    if (this.done || this.ref || this.chess.turn() !== this.my) return;
     if (this.plyMistakes < 2) { this.mistakes++; this.plyMistakes = 2; }
     this.showArrows();
     this.status('정답 수를 화살표로 보여줍니다. 직접 두세요.', 'bad');
