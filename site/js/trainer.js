@@ -76,11 +76,12 @@ export class LineTrainer {
   }
 
   /** mode: 'test' | 'show', startPly: 이 수까지는 바로 진행 */
-  load(line, { mode = 'test', startPly = 0 } = {}) {
+  load(line, { mode = 'test', startPly = 0, quiet = false } = {}) {
     clearTimeout(this.timer);
     this.token++;
     this.line = line;
     this.mode = mode;
+    this.quiet = quiet && mode === 'test'; // 주석 숨기기: 수만 연습 (보여주기 모드에서는 항상 주석)
     this.my = line.color;
     this.chess = new Chess();
     this.idx = 0;
@@ -92,6 +93,7 @@ export class LineTrainer {
     this.finished = false;
     this.busy = false; // 대안 정답을 메인 수로 바꾸는 동안 입력을 막는다
     this.el.log.innerHTML = '';
+    this.el.log.classList.toggle('quiet', this.quiet);
     this.setComment('', '');
     this.cg.set({
       orientation: COLOR[this.my],
@@ -122,8 +124,18 @@ export class LineTrainer {
     if (m.mine) this.played.add(this.line.moves.indexOf(m));
     this.idx++;
     this.lastUci = m.uci;
+    this.lastShown = shown;
     this.logMove(shown);
-    if (show) this.setComment(shown.num + shown.san, withAlts(shown));
+    if (show) this.setComment(shown.num + shown.san, this.quiet ? '' : withAlts(shown));
+  }
+
+  /** 연습 중에 주석 숨기기를 켜고 끈다. 켜면 지금까지의 주석도 기록에서 감춘다 */
+  setQuiet(q) {
+    this.quiet = q && this.mode === 'test';
+    this.el.log.classList.toggle('quiet', this.quiet);
+    if (!this.quiet && this.idx > 0 && !this.finished && this.lastShown) {
+      this.el.comment.querySelector('.c-body').textContent = withAlts(this.lastShown) || '—';
+    }
   }
 
   /** 지금까지 둔 내 수가 메인 라인 순서 그대로인가 */
@@ -157,7 +169,7 @@ export class LineTrainer {
 
   setComment(head, text) {
     this.el.comment.querySelector('.c-head').textContent = head;
-    this.el.comment.querySelector('.c-body').textContent = text || (head ? '—' : '');
+    this.el.comment.querySelector('.c-body').textContent = text || (head && !this.quiet ? '—' : '');
     this.el.comment.classList.remove('final');
   }
 

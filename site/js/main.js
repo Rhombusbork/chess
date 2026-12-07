@@ -29,6 +29,7 @@ function stageText(id) {
 
 // ── 라우팅 ──
 function route() {
+  app.onchange = null;
   if (trainer) { trainer.destroy(); trainer = null; }
   if (egCleanup) { egCleanup(); egCleanup = null; }
   const [, page, arg] = (location.hash || '#/').split('/');
@@ -114,6 +115,7 @@ function renderDashboard() {
         ${fresh.length ? `<p class="small">다음: <b>${esc(DATA.lines[fresh[0]].name)}</b></p>` : ''}
         <p class="muted small">남은 새 라인 ${fresh.length}개 · 오늘 한도 ${store.settings.newPerDay - quota}/${store.settings.newPerDay}</p>
       </div>`}
+      ${flowCard()}
     </section>
     <h2>코스별 진행</h2>
     <section class="courses">${DATA.courses.map(courseProgress).join('')}</section>
@@ -125,17 +127,73 @@ function renderDashboard() {
     }).join('')}</ol>` : '<p class="muted">아직 없습니다.</p>'}
     <p class="muted small foot">데이터 빌드: ${esc(DATA.generated)} · 라인 ${ids.length}개</p>`;
 
+  app.onchange = (e) => {
+    const t = e.target;
+    if (t.name === 'flow-course') {
+      const on = [...app.querySelectorAll('input[name=flow-course]:checked')].map((x) => x.value);
+      setSetting('flowCourses', on.length === DATA.courses.length ? null : on);
+    } else if (t.name === 'flowNew' || t.name === 'flowQuiet') setSetting(t.name, t.checked);
+    else return;
+    app.querySelector('.flow-card').outerHTML = flowCard();
+  };
   app.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.a === 'review') startSession('review', due);
     if (b.dataset.a === 'learn') startSession('learn', fresh.slice(0, learnN));
     if (b.dataset.a === 'learn-eg') { egBack = '#/'; startEndgame(egFresh); }
+    if (b.dataset.a === 'flow') startFlow();
     if (b.dataset.a === 'mistake') {
       const m = store.mistakes[b.dataset.key];
       startSession('mistake', [m.lineId], { startPly: m.ply, key: b.dataset.key });
     }
   };
+}
+
+// ── 연속 연습: 여러 코스를 이어서, 버튼 없이 수만 ──
+const flowCourseIds = () => store.settings.flowCourses || DATA.courses.map((c) => c.id);
+
+/** 연속 연습 순서: 복습할 라인(급한 순) → (선택) 새 라인 → 나머지 배운 라인(무작위) */
+function flowQueue(exclude = new Set()) {
+  const cs = new Set(flowCourseIds());
+  const ids = allIds().filter((id) => cs.has(DATA.lines[id].course) && !exclude.has(id));
+  const now = Date.now();
+  const due = ids.filter((id) => srs.isDue(id, now)).sort((a, b) => srs.rec(a).due - srs.rec(b).due);
+  const fresh = store.settings.flowNew ? fromCursor(ids, 'opening', srs.isNew).slice(0, srs.newQuota()) : [];
+  const rest = shuffle(ids.filter((id) => !srs.isNew(id) && !srs.isDue(id, now)));
+  return [...due, ...fresh, ...rest];
+}
+
+function flowCard() {
+  const sel = new Set(flowCourseIds());
+  const q = flowQueue();
+  const s = store.settings;
+  return `<div class="card big flow-card">
+    <div class="num">${q.length}</div><div>연속 연습 <span class="muted small">(주석 없이 라인을 이어서)</span></div>
+    <div class="flow-courses">${DATA.courses.map((c) => `<label><input type="checkbox" name="flow-course" value="${esc(c.id)}" ${sel.has(c.id) ? 'checked' : ''}> ${esc(c.name)}</label>`).join('')}</div>
+    <label class="chk"><input type="checkbox" name="flowQuiet" ${s.flowQuiet ? 'checked' : ''}> 주석 숨기기</label>
+    <label class="chk"><input type="checkbox" name="flowNew" ${s.flowNew ? 'checked' : ''}> 새 라인도 섞기 (처음엔 보여주기)</label>
+    <button class="btn primary" data-a="flow" ${q.length ? '' : 'disabled'}>연속 연습 시작</button>
+    <p class="muted small">복습할 라인 먼저, 그다음 배운 라인을 섞어서 끝없이. 완벽하면 바로 다음 라인.</p>
+  </div>`;
+}
+
+function startFlow() {
+  const q = flowQueue();
+  if (q.length) startSession('flow', q, { quiet: store.settings.flowQuiet, done: 0 });
+}
+
+/** 연속 연습 큐가 끝나 가면 배운 라인을 다시 섞어 붙인다 (방금 한 라인은 뒤로) */
+function refillFlow() {
+  if (session.i < session.ids.length - 1) return true;
+  const recent = new Set(session.ids.slice(-Math.min(5, session.ids.length)));
+  let more = flowQueue(recent);
+  if (!more.length) more = flowQueue();
+  more = more.filter((id) => !srs.isNew(id) || store.settings.flowNew);
+  const cur = session.ids[session.i];
+  if (more.length > 1 && more[0] === cur) more.push(more.shift()); // 방금 한 라인을 바로 다시 하지 않게
+  session.ids.push(...more);
+  return session.i < session.ids.length - 1;
 }
 
 function courseProgress(c) {
@@ -267,7 +325,7 @@ function renderSettings() {
 
 // ── 연습 세션 ──
 // kind: review | learn | drill | mistake | view
-const KIND_TITLE = { review: '복습', learn: '학습', drill: '드릴', mistake: '오답 포지션 연습', view: '라인 보기' };
+const KIND_TITLE = { review: '복습', learn: '학습', drill: '드릴', mistake: '오답 포지션 연습', view: '라인 보기', flow: '연속 연습' };
 
 function startSession(kind, ids, extra = {}) {
   if (!ids.length) return;
@@ -283,6 +341,7 @@ function renderPractice() {
     <div class="practice">
       <div class="board-col">
         <div class="session-bar"><b>${KIND_TITLE[session.kind]}</b><span id="sess-n" class="muted small"></span>
+          ${session.kind === 'flow' ? `<button class="btn small" id="quiet-btn">${session.quiet ? '주석 보기' : '주석 숨기기'}</button>` : ''}
           <a href="#/" class="small">그만하기</a></div>
         <div class="board-wrap"><div id="board" class="cg-wrap"></div></div>
         <div id="status" class="status"></div>
@@ -301,6 +360,14 @@ function renderPractice() {
     { board: $('board'), comment: $('comment'), log: $('log'), progress: $('progress'), status: $('status'), controls: $('controls') },
     { onFinish: lineFinished, onShowDone: () => runLine('test') },
   );
+  const qb = $('quiet-btn');
+  if (qb) qb.onclick = () => {
+    session.quiet = !session.quiet;
+    setSetting('flowQuiet', session.quiet);
+    trainer.setQuiet(session.quiet);
+    qb.textContent = session.quiet ? '주석 보기' : '주석 숨기기';
+    qb.blur();
+  };
   runLine();
 }
 
@@ -311,17 +378,21 @@ function currentLine() {
 
 function runLine(forceMode) {
   const line = currentLine();
-  app.querySelector('#sess-n').textContent = session.ids.length > 1 ? `${session.i + 1} / ${session.ids.length}` : '';
+  app.querySelector('#sess-n').textContent = session.kind === 'flow'
+    ? `${session.done}라인 완료${line.color === 'w' ? ' · 백' : ' · 흑'} · ${courseOf(line.course).name}`
+    : session.ids.length > 1 ? `${session.i + 1} / ${session.ids.length}` : '';
   app.querySelector('#line-name').textContent = line.name;
   app.querySelector('#badges').innerHTML = badge(line) + ` <span class="small muted">${line.color === 'w' ? '백' : '흑'}으로</span>`;
   app.querySelector('#result').innerHTML = '';
-  const showFirst = (session.kind === 'learn' && !store.settings.tryFirst) || session.kind === 'view';
+  const newInFlow = session.kind === 'flow' && srs.isNew(line._id);
+  const showFirst = ((session.kind === 'learn' || newInFlow) && !store.settings.tryFirst) || session.kind === 'view';
   const mode = forceMode || (showFirst ? 'show' : 'test');
-  trainer.load(line, { mode, startPly: session.kind === 'mistake' ? session.startPly : 0 });
+  trainer.load(line, { mode, startPly: session.kind === 'mistake' ? session.startPly : 0, quiet: session.kind === 'flow' && session.quiet && !newInFlow });
 }
 
 function lineFinished({ mistakes, perfect, line }) {
   const id = line._id;
+  const wasNew = srs.isNew(id);
   const kind = session.retry ? (session.kind === 'mistake' ? 'mistake' : 'drill') : session.kind;
   let note = '';
   if (!srs.recording()) {
@@ -330,7 +401,13 @@ function lineFinished({ mistakes, perfect, line }) {
     srs.grade(id, perfect);
     const r = srs.rec(id);
     note = perfect ? `${r.stage}단계로 올라감 · 다음 복습 ${srs.relTime(r.due)}` : `1단계로 내려감 · 다음 복습 ${srs.relTime(r.due)}`;
-  } else if (kind === 'learn' || (kind === 'view' && srs.isNew(id))) {
+  } else if (kind === 'flow' && srs.isDue(id)) {
+    srs.grade(id, perfect);
+    const r = srs.rec(id);
+    note = perfect ? `${r.stage}단계로 올라감 · 다음 복습 ${srs.relTime(r.due)}` : `1단계로 내려감 · 다음 복습 ${srs.relTime(r.due)}`;
+  } else if (kind === 'flow' && !srs.isNew(id)) {
+    note = '복습 시기 전이라 일정은 그대로입니다.';
+  } else if (kind === 'learn' || ((kind === 'view' || kind === 'flow') && srs.isNew(id))) {
     srs.introduce(id);
     note = `복습 일정에 추가됨 · 첫 복습 ${srs.relTime(srs.rec(id).due)}`;
   } else if (kind === 'mistake' && perfect) {
@@ -342,7 +419,12 @@ function lineFinished({ mistakes, perfect, line }) {
   }
   session.results.push({ id, mistakes });
   if (session.kind === 'learn' || session.kind === 'view') setCursor('opening', id);
-  const last = session.i >= session.ids.length - 1;
+  if (session.kind === 'flow') {
+    session.done++;
+    app.querySelector('#sess-n').textContent = `${session.done}라인 완료`;
+    if (wasNew) setCursor('opening', id); // 연속 연습에서 배운 새 라인도 학습 순서에 반영
+  }
+  const last = session.kind === 'flow' ? !refillFlow() : session.i >= session.ids.length - 1;
   const follow = last ? followingLine(id) : null;
   const res = app.querySelector('#result');
   res.innerHTML = `
@@ -357,6 +439,11 @@ function lineFinished({ mistakes, perfect, line }) {
       </div>
     </div>`;
   if (last) res.insertAdjacentHTML('beforeend', summary());
+  if (session.kind === 'flow' && perfect && !last) {
+    // 완벽하면 버튼 없이 다음 라인으로 (마지막 계획 한 줄은 잠깐 보여 준다)
+    const s = session, i = s.i;
+    setTimeout(() => { if (session === s && s.i === i && trainer) res.querySelector('[data-a=next]')?.click(); }, 1200);
+  }
   if (matchMedia('(max-width: 859px)').matches) res.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   res.onclick = (e) => {
     const b = e.target.closest('button');

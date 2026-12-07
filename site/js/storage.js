@@ -9,6 +9,9 @@ export const DEFAULT_SETTINGS = {
   record: false,    // 기록 모드: false면 복습 일정·오답 기록을 저장하지 않는다(연습만)
   egOpp: 'tricky',  // 엔드게임 상대: best | tricky
   egHold: 20,       // 엔드게임 비기기 목표: 이만큼 버티면 성공 (내 수)
+  flowCourses: null, // 연속 연습에 넣을 코스 id 목록 (null = 전체)
+  flowNew: false,   // 연속 연습에 새 라인도 섞기 (오늘 한도 안에서, 처음엔 보여주기)
+  flowQuiet: true,  // 연속 연습에서 주석 숨기기 (수만 연습)
 };
 
 function empty() {

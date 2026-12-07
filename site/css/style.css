@@ -185,3 +185,8 @@ coords { font-size: 10px; }
 .ref-line span.mine { font-weight: 700; }
 .ref-line span[data-p="0"] { color: var(--bad); }
 .ref-line span.on { background: var(--accent); color: var(--accent-fg); }
+
+/* 연속 연습 */
+.log.quiet li span { display: none; }
+.flow-courses { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
+.flow-courses label, .card label.chk { display: flex; align-items: center; gap: .35rem; font-size: .9rem; }
