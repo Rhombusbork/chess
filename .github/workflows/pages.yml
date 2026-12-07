@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install chess
+      - run: pip install "chess==1.11.2"  # 2.0에서 Game.comment 등 API가 바뀜
       - name: Validator tests
         run: scripts/tests/run_tests.sh
       - name: Build lines.json (fails on illegal moves / repertoire contradictions)
