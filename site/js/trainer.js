@@ -15,6 +15,8 @@ const withAlts = (m) => {
   return m.comment ? `${m.comment} ${alt}` : alt;
 };
 
+const uciMove = (u) => (u.length > 4 ? { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] } : { from: u.slice(0, 2), to: u.slice(2, 4) });
+
 function destsOf(chess) {
   const dests = new Map();
   for (const m of chess.moves({ verbose: true })) {
@@ -82,6 +84,9 @@ export class LineTrainer {
     this.my = line.color;
     this.chess = new Chess();
     this.idx = 0;
+    this.played = new Set(); // 이미 둔 내 수의 ply 인덱스 (수순 바꾸기 때문에 idx와 다를 수 있다)
+    this.lastUci = null;
+    this.note = null;
     this.mistakes = 0;
     this.plyMistakes = 0;
     this.finished = false;
@@ -109,15 +114,36 @@ export class LineTrainer {
   }
 
   // ── 공통 ──
+  /** m: 라인의 수. 수순을 바꿔 둔 경우에도 그 수의 주석을 쓰고, 수 번호·SAN은 실제 보드 기준 */
   apply(m, show = true) {
-    this.chess.move(m.uci.length > 4 ? { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] } : { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4) });
+    const num = `${this.chess.fen().split(' ')[5]}${this.chess.turn() === 'w' ? '.' : '...'}`;
+    const res = this.chess.move(uciMove(m.uci));
+    const shown = res.san === m.san && num === m.num ? m : { ...m, san: res.san, num };
+    if (m.mine) this.played.add(this.line.moves.indexOf(m));
     this.idx++;
-    this.logMove(m);
-    if (show) this.setComment(m.num + m.san, withAlts(m));
+    this.lastUci = m.uci;
+    this.logMove(shown);
+    if (show) this.setComment(shown.num + shown.san, withAlts(shown));
+  }
+
+  /** 지금까지 둔 내 수가 메인 라인 순서 그대로인가 */
+  onMain() {
+    for (let i = 0; i < this.idx; i++) if (this.line.moves[i].mine && !this.played.has(i)) return false;
+    return true;
+  }
+
+  /** 지금 포지션에서 정답으로 받는 내 수들 (라인의 ply 인덱스). 첫 번째가 화살표로 보여 줄 수 */
+  accepted() {
+    const flex = this.line.flex?.[posKey(this.chess.fen())];
+    if (this.onMain()) {
+      const rest = (flex || []).filter((p) => p !== this.idx);
+      return [this.idx, ...rest];
+    }
+    return (flex || []).filter((p) => !this.played.has(p));
   }
 
   sync(movable = false) {
-    const last = this.idx > 0 ? this.line.moves[this.idx - 1].uci : null;
+    const last = this.idx > 0 ? this.lastUci : null;
     const turn = COLOR[this.chess.turn()];
     this.cg.set({
       fen: this.chess.fen(),
@@ -198,6 +224,7 @@ export class LineTrainer {
     const target = this.idx - 1;
     this.chess = new Chess();
     this.idx = 0;
+    this.played = new Set();
     this.el.log.innerHTML = '';
     for (let i = 0; i < target; i++) this.apply(this.line.moves[i], false);
     const m = this.line.moves[target - 1];
@@ -230,11 +257,12 @@ export class LineTrainer {
     if (myTurn) {
       this.plyMistakes = 0;
       this.sync(true);
-      this.status('당신 차례입니다.', 'ask');
+      this.status(this.note ? `${this.note} 당신 차례입니다.` : '당신 차례입니다.', 'ask');
+      this.note = null;
       return;
     }
     this.sync(false);
-    this.status('상대가 둡니다…');
+    this.status(this.note || '상대가 둡니다…', this.note ? 'ok' : '');
     const tok = this.token;
     this.timer = setTimeout(() => {
       if (tok !== this.token) return;
@@ -246,9 +274,26 @@ export class LineTrainer {
 
   userMove(orig, dest) {
     if (this.mode !== 'test' || this.finished || this.busy) return;
-    const m = this.line.moves[this.idx];
-    if (!m) return;
-    const alt = m.alts?.find((a) => matches(a.uci, orig, dest));
+    const acc = this.accepted();
+    if (!acc.length) return;
+    const main = this.onMain();
+    const m = this.line.moves[acc[0]]; // 오답일 때 보여 줄 수
+    const hit = acc.find((p) => matches(this.line.moves[p].uci, orig, dest));
+    if (hit !== undefined) {
+      const hm = this.line.moves[hit];
+      this.cg.setAutoShapes([]);
+      this.cg.set({ highlight: { custom: new Map() } });
+      this.apply(hm);
+      beep('move');
+      this.status(this.plyMistakes ? '맞았습니다. (오답 있었음)' : '정답!', 'ok');
+      if (hit !== acc[0] && main) {
+        const dots = m.num.endsWith('...') ? '…' : '';
+        this.note = `수순 바꾸기 OK (메인 라인은 ${dots}${m.san} 먼저, 같은 포지션으로 이어짐).`;
+      }
+      this.step();
+      return;
+    }
+    const alt = main ? m.alts?.find((a) => matches(a.uci, orig, dest)) : undefined;
     if (alt) {
       // 대안 정답: 맞은 것으로 치고, 잠깐 보여 준 뒤 메인 수로 바꿔 라인을 이어간다
       this.busy = true;
@@ -266,15 +311,6 @@ export class LineTrainer {
         this.apply(m);
         this.step();
       }, 1800);
-      return;
-    }
-    if (matches(m.uci, orig, dest)) {
-      this.cg.setAutoShapes([]);
-      this.cg.set({ highlight: { custom: new Map() } });
-      this.apply(m);
-      beep('move');
-      this.status(this.plyMistakes ? '맞았습니다. (오답 있었음)' : '정답!', 'ok');
-      this.step();
       return;
     }
     // 오답: 기록하고 되돌린다
@@ -303,7 +339,8 @@ export class LineTrainer {
 
   giveUp() {
     if (this.finished || this.busy || this.chess.turn() !== this.my) return;
-    const m = this.line.moves[this.idx];
+    const m = this.line.moves[this.accepted()[0]];
+    if (!m) return;
     if (this.plyMistakes < 2) {
       this.mistakes++;
       this.plyMistakes = 2;

@@ -14,5 +14,6 @@ expect 0 repertoire
 expect 1 scripts/tests/fixtures/bad
 expect 1 scripts/tests/fixtures/illegal
 expect 1 scripts/tests/fixtures/badalt
+"$PY" scripts/tests/test_flex.py || fail=1
 rm -rf "$OUT"
 exit $fail

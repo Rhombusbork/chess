@@ -6,6 +6,9 @@
                    레퍼토리 모순(같은 코스, 같은 포지션, 내 차례인데 라인마다 다른 수)
   경고: 같은 수순의 중복 라인 / 주석 없는 내 수 / Structure 태그 누락
 
+수순 바꾸기: flex_lib.py 규칙대로 내 수끼리 순서를 바꿔도 정답으로 받는다(엔진 판정은 build_flex.py →
+  repertoire/flex_verdicts.json). 주석에 [%fix]를 쓴 수는 고정, 게임 헤더 [Flex "off"]면 라인 전체 고정.
+
 대안 정답: 내 수의 주석에 [%alt Nh6 f5]처럼 쓰면 그 수들도 정답으로 받는다.
   트레이너는 대안 수를 받아 준 뒤 메인 수로 라인을 이어간다. 대안 수는 합법수여야 하고
   메인 수와 같으면 안 된다(오류). 상대 수에 쓰면 오류.
@@ -26,6 +29,9 @@ import logging
 
 import chess
 import chess.pgn
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import flex_lib  # noqa: E402
 
 logging.getLogger("chess.pgn").setLevel(logging.CRITICAL)  # 오류는 game.errors로 직접 보고
 
@@ -62,10 +68,11 @@ def line_id(course: str, ucis: list[str]) -> str:
 
 
 ALT_RE = re.compile(r"\[%alt\s+([^\]]*)\]")
+FIX_RE = re.compile(r"\[%fix\]")
 
 
 def clean_comment(text: str) -> str:
-    return re.sub(r"\s+", " ", ALT_RE.sub("", text or "")).strip()
+    return re.sub(r"\s+", " ", FIX_RE.sub("", ALT_RE.sub("", text or ""))).strip()
 
 
 def alt_sans(text: str) -> list[str]:
@@ -164,6 +171,8 @@ def parse_file(path: Path, course: str, color: str, rep: Report):
                     "mine": mine,
                     "_before": before,
                 })
+                if FIX_RE.search(child.comment or ""):
+                    moves[-1]["fix"] = True
                 if alts:
                     moves[-1]["alts"] = alts
                 node = child
@@ -180,14 +189,39 @@ def parse_file(path: Path, course: str, color: str, rep: Report):
                 "structure": structure,
                 "memorize": memorize,
                 "frequency": frequency,
+                "flex_off": game.headers.get("Flex", "").strip().lower() == "off",
                 "moves": moves,
                 "_where": where,
             })
     return lines, (chapter_name or chapter_name_from_file(path.stem))
 
 
+def load_verdicts(src: Path) -> dict:
+    f = src / "flex_verdicts.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def add_flex(ln: dict, verdicts: dict, rep: Report, missing: list):
+    """순서 바꾸기 허용 맵을 붙인다. 엔진 판정이 없는 포지션은 허용하지 않는다."""
+    flex_off = ln.pop("flex_off", False)
+    if flex_off:
+        return
+
+    def verdict(epd, ply):
+        v = verdicts.get(epd)
+        if v is None:
+            missing.append(epd)
+            return False
+        return v["ok"]
+
+    flex, _ = flex_lib.enumerate_flex(ln["moves"], verdict)
+    if flex:
+        ln["flex"] = flex
+
+
 def build(src: Path, rep: Report):
     courses, all_lines = [], {}
+    verdicts, missing = load_verdicts(src), []
     for folder, (cname, color, order) in sorted(COURSES.items(), key=lambda x: x[1][2]):
         cdir = src / folder
         if not cdir.is_dir():
@@ -220,6 +254,7 @@ def build(src: Path, rep: Report):
                             f"레퍼토리 모순: 같은 포지션에서 {m['num']}{m['san']}를 두지만 "
                             f"{prev[2]}에서는 {prev[1]}를 둔다 (포지션: {m['_before']})",
                         )
+                add_flex(ln, verdicts, rep, missing)
                 ln.update({"course": folder, "chapter": chap_id, "color": color})
                 all_lines[lid] = ln
                 course_lines.append(ln)
@@ -234,6 +269,7 @@ def build(src: Path, rep: Report):
                     known.setdefault((m["_before"], m["uci"]), m["comment"])
         for ln in course_lines:
             for m in ln["moves"]:
+                m.pop("fix", None)
                 if not m["comment"]:
                     m["comment"] = known.get((m["_before"], m["uci"]), "")
                     if m["mine"] and not m["comment"]:
@@ -242,6 +278,9 @@ def build(src: Path, rep: Report):
             del ln["_where"]
         if course["chapters"]:
             courses.append(course)
+    if missing:
+        rep.warn("수순 바꾸기", f"엔진 판정이 없는 포지션 {len(set(missing))}개는 순서 바꾸기를 막았음 "
+                 "(로컬에서 .venv/bin/python scripts/build_flex.py 실행 후 커밋)")
     return {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "courses": courses,
