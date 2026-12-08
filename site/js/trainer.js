@@ -298,10 +298,7 @@ export class LineTrainer {
       this.apply(hm);
       beep('move');
       this.status(this.plyMistakes ? '맞았습니다. (오답 있었음)' : '정답!', 'ok');
-      if (hit !== acc[0] && main) {
-        const dots = m.num.endsWith('...') ? '…' : '';
-        this.note = `수순 바꾸기 OK (메인 라인은 ${dots}${m.san} 먼저, 같은 포지션으로 이어짐).`;
-      }
+      if (hit !== acc[0] && main) this.note = '다른 수순이지만 인정됨.';
       this.step();
       return;
     }
