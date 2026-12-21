@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   flowCourses: null, // 연속 연습에 넣을 코스 id 목록 (null = 전체)
   flowNew: false,   // 연속 연습에 새 라인도 섞기 (오늘 한도 안에서, 처음엔 보여주기)
   flowQuiet: true,  // 연속 연습에서 주석 숨기기 (수만 연습)
+  checkSrc: 'all',  // 수 점검 출처: all | mine | lichess
 };
 
 function empty() {

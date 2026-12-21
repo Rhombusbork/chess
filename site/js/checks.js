@@ -3,7 +3,7 @@
 // 퍼즐과 달리 답이 있는지 모르는 상태를 만들려고 안전한 수와 위험한 수를 섞는다. 데이터: scripts/check_drill.py
 import { Chess } from '../vendor/chess.js';
 import { Chessground } from '../vendor/chessground.min.js';
-import { store, save } from './storage.js';
+import { store, save, setSetting } from './storage.js';
 import { INTERVALS, MAX_STAGE, recording } from './srs.js';
 
 const COLOR = { w: 'white', b: 'black' };
@@ -11,6 +11,11 @@ const SESSION = 10;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (x) => `${Math.round(x)}%`;
 const sec = (ms) => `${(ms / 1000).toFixed(1)}초`;
+const PHASE = { opening: '오프닝', middlegame: '미들게임', endgame: '엔드게임' };
+const SRC_OPTS = [['all', '섞기'], ['mine', '내 대국'], ['lichess', '다른 사람 대국']];
+const srcOf = (x) => x.src || 'mine';
+/** 지금 출처 설정에 맞는 문제들 */
+const pool = (D) => { const s = store.settings.checkSrc || 'all'; return s === 'all' ? D.items : D.items.filter((x) => srcOf(x) === s); };
 
 function destsOf(chess) {
   const dests = new Map();
@@ -45,35 +50,40 @@ function record(id, ok, ms) {
 
 function pickSession(D) {
   const now = Date.now();
-  const due = D.items.filter((x) => isDue(x.id, now)).sort((a, b) => recOf(a.id).due - recOf(b.id).due);
-  const fresh = D.items.filter((x) => !recOf(x.id));
+  const due = pool(D).filter((x) => isDue(x.id, now)).sort((a, b) => recOf(a.id).due - recOf(b.id).due);
+  const fresh = pool(D).filter((x) => !recOf(x.id));
   for (let i = fresh.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [fresh[i], fresh[j]] = [fresh[j], fresh[i]]; }
   return [...due, ...fresh].slice(0, SESSION);
 }
 
 function summary(D) {
-  const recs = D.items.map((x) => recOf(x.id)).filter(Boolean);
+  const P = pool(D);
+  const recs = P.map((x) => recOf(x.id)).filter(Boolean);
   const seen = recs.length;
   const firstOk = recs.filter((r) => r.seen - r.wrong > 0 && r.wrong === 0).length;
   const byKind = (unsafe) => {
-    const rs = D.items.filter((x) => x.unsafe === unsafe).map((x) => recOf(x.id)).filter(Boolean);
+    const rs = P.filter((x) => x.unsafe === unsafe).map((x) => recOf(x.id)).filter(Boolean);
     return rs.length ? `${pct((rs.filter((r) => r.wrong === 0).length / rs.length) * 100)} (${rs.length}문제)` : '-';
   };
-  const due = D.items.filter((x) => isDue(x.id)).length;
-  const waiting = D.items.filter((x) => recOf(x.id)?.stage > 0).length;
+  const due = P.filter((x) => isDue(x.id)).length;
+  const waiting = P.filter((x) => recOf(x.id)?.stage > 0).length;
   return { seen, firstOk, due, waiting, unsafeRate: byKind(true), safeRate: byKind(false) };
 }
 
 export function renderChecksHome(app, D, start) {
   const s = summary(D);
-  const fresh = D.items.filter((x) => !recOf(x.id)).length;
+  const fresh = pool(D).filter((x) => !recOf(x.id)).length;
+  const cur = store.settings.checkSrc || 'all';
+  const sources = D.sources || [{ id: 'mine', label: D.source, ...D.stats }];
   app.innerHTML = `
     ${recording() ? '' : `<p class="banner">기록 안 함 모드입니다. 틀린 문제가 복습으로 돌아오지 않습니다. 저장하려면 오른쪽 위에서 <b>기록 켜기</b>를 누르세요.</p>`}
     <h2>이 수 둬도 될까?</h2>
-    <p>내 래피드 대국에서 <b>내가 실제로 둔 수</b>예요. 안전한 수와 큰 실수였던 수가 섞여 있고, 어느 쪽인지 알려 주지 않아요.
+    <p>실전에서 <b>사람이 실제로 둔 수</b>예요(내 대국, 그리고 비슷한 레이팅 사람들의 Lichess 대국). 안전한 수와 큰 실수였던 수가 섞여 있고, 어느 쪽인지 알려 주지 않아요.
        위험하다고 답하면 <b>상대의 응징 수를 직접</b> 둬야 정답이에요.</p>
     <div class="comment"><div class="c-head">매 수 루틴</div>
       <div class="c-body">답하기 전에 그 수를 둔 뒤 <b>상대의 체크 → 잡기 → 위협</b>을 하나씩 손가락(마우스)으로 짚어 보세요. 실전에서도 같은 순서로 확인해요.</div></div>
+    <div class="controls ck-src">${SRC_OPTS.filter(([id]) => id === 'all' || sources.some((x) => x.id === id)).map(([id, label]) =>
+      `<button class="btn small ${id === cur ? 'primary' : ''}" data-src="${id}">${label}</button>`).join('')}</div>
     <section class="cards">
       <div class="card big">
         <div class="num">${s.due}</div><div>다시 볼 문제</div>
@@ -89,9 +99,11 @@ export function renderChecksHome(app, D, start) {
         <div class="small">안전한 수 알아보기: <b>${s.safeRate}</b></div>
       </div>
     </section>
-    <p class="muted small foot">${esc(D.source)} · 위험 ${D.stats.unsafe}개(그중 평범한 포지션 ${D.stats.unsafeQuiet}) · 안전 ${D.stats.safe}개 · 데이터 ${esc(D.generated)}</p>`;
+    <p class="muted small foot">${sources.map((x) => `${esc(x.label)}: 위험 ${x.unsafe}개(평범한 포지션 ${x.unsafeQuiet}) · 안전 ${x.safe}개`).join('<br>')}<br>데이터 ${esc(D.generated)}</p>`;
   app.onclick = (e) => {
-    if (e.target.closest('button')?.dataset.a === 'start') start(pickSession(D));
+    const b = e.target.closest('button');
+    if (b?.dataset.src) { setSetting('checkSrc', b.dataset.src); return renderChecksHome(app, D, start); }
+    if (b?.dataset.a === 'start') start(pickSession(D));
   };
 }
 
@@ -135,7 +147,9 @@ export function renderChecksPractice(app, D, items, onExit) {
     $('ck-count').textContent = `${i + 1} / ${items.length}${recOf(it.id)?.stage > 0 ? ' · 복습' : ''}`;
     cg.set({ orientation: COLOR[it.color] });
     show(it.fen, { drawable: { autoShapes: [arrow(it.uci, 'blue')] } });
-    $('ck-q').innerHTML = `<p>${it.color === 'w' ? '백' : '흑'} 차례. 파란 화살표 <b>${esc(it.san)}</b>를 두려고 해요.</p>
+    const who = srcOf(it) === 'lichess' ? `${it.elo ?? ''} 레이팅 사람의 대국` : '내 대국';
+    $('ck-q').innerHTML = `<p class="muted small">${who}${it.phase ? ' · ' + PHASE[it.phase] : ''}</p>
+      <p>${it.color === 'w' ? '백' : '흑'} 차례. 파란 화살표 <b>${esc(it.san)}</b>를 두려고 해요.</p>
       <p class="muted small">상대의 체크 → 잡기 → 위협을 짚어 보고 답하세요.</p>`;
     status('');
     $('ck-res').innerHTML = '';
