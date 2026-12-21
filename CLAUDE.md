@@ -59,6 +59,7 @@ Claude는 여기서 나의 학습 파트너이자 코치 역할을 한다. **답
 | `scripts/sparring.py` | **엔드게임 스파링 (로컬)**: 사람처럼 저항하는 엔진(Maia-3 풀 + 테이블베이스·Stockfish 판정)과 포지션 두기. 끝난 뒤 결과가 바뀐 수 표시, 강도 자동 조절 | 실행 후 http://127.0.0.1:8790 · 기록 `.cache/sparring_log.jsonl` |
 | `scripts/build_lessons.py`, `verify_lessons.py` | **엔드게임 지식 레슨**(`endgames/lessons/*.md`): 책 원리 + 예시 보드 + 연습. 빌드는 합법수 검사, verify는 수순을 테이블베이스·Stockfish로 검증(`?` 붙인 수는 결과를 바꾸는지 확인) | 사이트 "지식" 메뉴 |
 | `scripts/build_flex.py` | 트레이너 **수순 바꾸기** 엔진 판정(로컬). PGN을 고친 뒤 실행하고 `repertoire/flex_verdicts.json`을 커밋한다(첫 실행 약 6분, 이후 캐시) | 규칙: `scripts/flex_lib.py` |
+| `scripts/check_drill.py` | 사이트 **수 점검** 드릴 데이터: 내 래피드 대국의 안전한 수·큰 실수를 Stockfish로 판정 → `site/data/checks.json`(커밋). 계획 `docs/improvement_plan.md` | 실행 약 30분(캐시 후 새 판만) |
 | `scripts/engine_check.py` | Stockfish로 라인 점검(내 수의 손실, 라인 끝 평가) | Stockfish 19: `.cache/stockfish/` |
 
 - **Lichess 토큰은 `.env`에 있다. 절대 커밋하지 않는다**(`.gitignore`에 포함). 조회 결과와 엔진 결과는 `.cache/`에 캐시된다.

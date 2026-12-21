@@ -21,6 +21,7 @@ function empty() {
     mistakes: {},   // posKey → { count, lineId, ply, last, san }
     endgames: {},   // 엔드게임 포지션 id → { stage, due, introduced, reviews, lapses, last }
     lessons: {},    // 엔드게임 지식 레슨 id → { read }
+    checks: {},     // "이 수 둬도 될까?" 문제 id → { seen, wrong, stage, due, ms, last, ok }
     cursor: {},     // 순서대로 학습할 때 마지막 위치: { opening, endgame, lesson } → id, last → 최근 분야
     settings: { ...DEFAULT_SETTINGS },
   };
@@ -48,6 +49,7 @@ function normalize(d) {
     mistakes: d.mistakes || {},
     endgames: d.endgames || {},
     lessons: d.lessons || {},
+    checks: d.checks || {},
     cursor: d.cursor || {},
     settings: { ...base.settings, ...(d.settings || {}) },
   };
@@ -62,6 +64,7 @@ export const store = {
   get mistakes() { return state.mistakes; },
   get endgames() { return state.endgames; },
   get lessons() { return state.lessons; },
+  get checks() { return state.checks; },
   get cursor() { return state.cursor; },
   get settings() { return state.settings; },
 };

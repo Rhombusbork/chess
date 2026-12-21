@@ -4,6 +4,7 @@ import * as srs from './srs.js';
 import { LineTrainer } from './trainer.js';
 import { renderEndgameHome, renderEndgamePractice, freshEndgames } from './endgame.js';
 import { renderLessonHome, renderLesson, renderIdea } from './lessons.js';
+import { renderChecksHome, renderChecksPractice } from './checks.js';
 
 const app = document.getElementById('app');
 let DATA = null;          // lines.json
@@ -14,6 +15,8 @@ let egIds = null;         // 진행 중인 엔드게임 세션의 포지션 목�
 let egCleanup = null;     // 엔드게임 연습 화면 정리 함수
 let LS = null;            // lessons.json (없으면 null)
 let egBack = '#/endgame'; // 엔드게임 연습을 끝내면 돌아갈 곳
+let CK = null;            // checks.json ("이 수 둬도 될까?" 드릴, 없으면 null)
+let ckItems = null;       // 진행 중인 드릴 문제 목록
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const allIds = () => DATA.courses.flatMap((c) => c.chapters.flatMap((ch) => ch.lines));
@@ -42,6 +45,12 @@ function route() {
     return;
   }
   egIds = null;
+  if (page === 'check-practice' && ckItems && CK) {
+    egCleanup = renderChecksPractice(app, CK, ckItems, () => { location.hash = '#/check'; });
+    return;
+  }
+  ckItems = null;
+  if (page === 'check') return renderCheckRoute();
   if (page === 'endgame') { egBack = '#/endgame'; return renderEndgameRoute(arg && decodeURIComponent(arg)); }
   if (page === 'learn') return renderLearnRoute(arg && decodeURIComponent(arg));
   if (page === 'browse') return renderBrowse(arg && decodeURIComponent(arg));
@@ -67,6 +76,19 @@ function renderEndgameRoute(id) {
   }
   if (id && EG.positions[id]) return startEndgame([id]);
   renderEndgameHome(app, EG, startEndgame, LS);
+}
+
+// ── 이 수 둬도 될까? ──
+function renderCheckRoute() {
+  if (!CK) {
+    app.innerHTML = '<p class="bad">data/checks.json을 읽지 못했습니다. <code>.venv/bin/python scripts/check_drill.py</code>를 먼저 실행하세요.</p>';
+    return;
+  }
+  renderChecksHome(app, CK, (items) => {
+    if (!items.length) return;
+    ckItems = items;
+    location.hash = '#/check-practice';
+  });
 }
 
 // ── 엔드게임 지식 ──
@@ -519,6 +541,10 @@ async function init() {
     const r = await fetch('data/lessons.json', { cache: 'no-cache' });
     if (r.ok) LS = await r.json();
   } catch { /* 레슨 데이터가 없어도 나머지는 동작한다 */ }
+  try {
+    const r = await fetch('data/checks.json', { cache: 'no-cache' });
+    if (r.ok) CK = await r.json();
+  } catch { /* 드릴 데이터가 없어도 나머지는 동작한다 */ }
   addEventListener('hashchange', route);
   document.getElementById('rec-toggle').onclick = () => {
     setSetting('record', !store.settings.record);
