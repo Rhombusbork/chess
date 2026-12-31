@@ -9,7 +9,7 @@
 | 레퍼토리 | PGN·플랜 | 라인 |
 |---|---|---|
 | 백 KIA (1.Nf3) | `repertoire/white_kia/` | 26 |
-| 흑 프렌치 | `repertoire/black_french/` | 38 |
+| 흑 프렌치 | `repertoire/black_french/` | 40 |
 | 흑 KID | `repertoire/black_kid/` | 27 |
 
 ---
